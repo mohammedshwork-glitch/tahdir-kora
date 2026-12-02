@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f6b3a">
+<title>تحضير المباراة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;900&family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ملعب حي، واضح وسريع للجوال
+   IDEA: ورقة تشكيلة الفريق على العشب
+   PICTURE: رأس الصفحة ملعب مخطط، وتحته بطاقة التحضير
+   COLOUR and TYPE: أخضر عشب، أبيض طباشير، أصفر صافرة / Cairo + Plex Arabic
+   LAYOUT: عمود واحد للجوال، القائمة كورقة تشكيلة */
+:root{color-scheme:light dark;--bg:light-dark(#f3f6f1,#0b1510);--card:light-dark(#fff,#13221a);--ink:light-dark(#0e1a13,#eaf3ec);--mut:light-dark(#5b6b60,#93a89a);--g:#0f6b3a;--g2:#13834a;--y:#ffd23f;--red:#d8363b;--line:light-dark(#e2e9e3,#24372b)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:Cairo,system-ui,sans-serif}
+.pitch{background:repeating-linear-gradient(90deg,var(--g) 0 44px,var(--g2) 44px 88px);color:#fff;padding:28px 18px 70px;position:relative;overflow:hidden}
+.pitch::before{content:"";position:absolute;inset:14px;border:2px solid #ffffff55;border-radius:6px;pointer-events:none}
+.pitch::after{content:"";position:absolute;width:150px;height:150px;border:2px solid #ffffff55;border-radius:50%;left:50%;top:100%;transform:translate(-50%,-55%)}
+.wrap{max-width:560px;margin:0 auto;position:relative;z-index:1}
+h1{font-size:clamp(30px,8vw,44px);line-height:1.05;margin:6px 0 10px;font-weight:900}
+.meta{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:#00000033;border-radius:99px;padding:5px 12px;font-size:14px;white-space:nowrap}
+.main{max-width:560px;margin:-48px auto 0;padding:0 14px 40px;position:relative;z-index:2}
+.card{background:var(--card);border-radius:18px;padding:20px;box-shadow:0 10px 30px #0000001a;margin-bottom:16px;border:1px solid var(--line)}
+.big{font-size:clamp(34px,10vw,48px);font-weight:900;line-height:1;color:var(--g)}
+:root[data-theme=dark] .big{color:var(--y)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .big{color:var(--y)}}
+.mut{color:var(--mut);font-size:14px}
+label{display:block;font-weight:600;margin:12px 0 6px;font-size:15px}
+input{width:100%;font:inherit;font-size:16px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);min-height:48px}
+input:focus{outline:none;border-color:var(--g2)}
+button,.btn{font:700 16px Cairo,system-ui,sans-serif;border:0;border-radius:12px;padding:12px 18px;min-height:48px;cursor:pointer;background:var(--g);color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
+button:focus-visible,.btn:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.full{width:100%;margin-top:14px}
+.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.warn{background:var(--red)}
+.wa{background:#1fa855}
+.sm{min-height:38px;padding:6px 12px;font-size:14px;border-radius:10px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1}
+.list{list-style:none;margin:0;padding:0;counter-reset:n}
+.list li{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px dashed var(--line);counter-increment:n}
+.list li::before{content:counter(n);font:900 15px Cairo,sans-serif;width:30px;height:30px;border-radius:50%;background:var(--g);color:#fff;display:grid;place-items:center;flex:none}
+.list.res li::before{background:var(--mut)}
+.list .nm{flex:1;font-weight:600;overflow-wrap:anywhere}
+.tag{font-size:12px;padding:2px 9px;border-radius:99px;white-space:nowrap}
+.t-came{background:#13834a22;color:var(--g2)}.t-no{background:#d8363b22;color:var(--red)}.t-me{background:var(--y);color:#3a2d00}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+h2{font-size:22px;margin:0 0 4px}
+h3{font-size:17px;margin:18px 0 6px}
+.msg{padding:12px 14px;border-radius:12px;margin-top:12px;font-size:15px}
+.ok{background:#13834a1f;color:var(--g2)}.bad{background:#d8363b1a;color:var(--red)}
+.hide{display:none!important}
+.blockbox{text-align:center}.blockbox .big{color:var(--red)!important;font-size:30px}
+dialog{border:0;border-radius:18px;padding:22px;width:min(92vw,380px);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#000a}
+.foot{text-align:center;margin-top:8px}
+.foot button{background:transparent;color:var(--mut);font-size:14px;min-height:44px}
+.setup{background:#fff4cc;color:#4a3a00;padding:14px;border-radius:12px;font-size:14px}
+@media(prefers-reduced-motion:no-preference){.pulse{animation:p 1.6s ease-in-out infinite}@keyframes p{50%{transform:scale(1.04)}}}
+</style>
+</head>
+<body>
+<header class="pitch">
+  <div class="wrap">
+    <div class="mut" style="color:#ffffffcc">⚽ قائمة اللاعبين</div>
+    <h1 id="title">تحضير المباراة</h1>
+    <div class="meta">
+      <span class="chip" id="cWhen">—</span>
+      <span class="chip" id="cPlace" hidden></span>
+      <span class="chip" id="cCount">0 لاعب</span>
+    </div>
+  </div>
+</header>
+
+<main class="main">
+  <div class="card setup hide" id="setup">باقي خطوة: الصق إعدادات Firebase في أعلى الملف (firebaseConfig).</div>
+
+  <section class="card" id="joinCard">
+    <div id="loading" class="mut">جاري التحميل…</div>
+
+    <form id="loginForm" class="hide" autocomplete="on">
+      <h2>دخول اللاعب</h2>
+      <div class="mut">تدخل مرة وحدة، والجوال يتذكرك.</div>
+      <label for="phone">رقم الجوال</label>
+      <input id="phone" type="tel" inputmode="numeric" maxlength="14" required placeholder="05xxxxxxxx" dir="ltr" style="text-align:right">
+      <label for="name">اسمك</label>
+      <input id="name" maxlength="30" required placeholder="مثال: عبدالله سالم">
+      <button class="full" type="submit">دخول</button>
+    </form>
+
+    <div id="whoBox" class="hide mut" style="margin-bottom:10px">
+      <span id="who"></span> · <a href="#" id="switchBtn" style="color:inherit">مو أنت؟</a>
+    </div>
+
+    <div id="waitBox" class="hide" style="text-align:center">
+      <div class="mut">يفتح التحضير بعد</div>
+      <div class="big num pulse" id="countdown">00:00:00</div>
+      <div class="mut" id="openAtTxt"></div>
+    </div>
+
+    <div id="joinBox" class="hide" style="text-align:center">
+      <h2>التحضير مفتوح</h2>
+      <div class="mut">اللي يحضّر وما يجي الملعب ينحظر.</div>
+      <button class="full" id="joinBtn" type="button">✓ حضّرني</button>
+    </div>
+
+    <div id="inBox" class="hide" style="text-align:center">
+      <div class="mut">أنت محضّر ✓</div>
+      <div class="big" id="myPos" style="font-size:30px"></div>
+      <button class="ghost full" id="cancelBtn" type="button">إلغاء تحضيري</button>
+    </div>
+
+    <div id="blockedBox" class="hide blockbox">
+      <div class="big">⛔ رقمك محظور</div>
+      <p>حضّرت وما جيت الملعب. ما تقدر تحضّر لين المدير يفك الحظر.</p>
+    </div>
+
+    <div id="closedBox" class="hide" style="text-align:center">
+      <div class="mut">ما فيه مباراة مفتوحة حالياً</div>
+    </div>
+
+    <div id="joinMsg"></div>
+  </section>
+
+  <section class="card">
+    <div class="row" style="align-items:center">
+      <h2 style="flex:2">الأساسيين</h2>
+      <span class="mut num" id="mainCount" style="text-align:left">0</span>
+    </div>
+    <ul class="list" id="mainList"></ul>
+    <div class="mut" id="emptyTxt">لا أحد سجّل للحين.</div>
+    <div id="resWrap" class="hide">
+      <h3>الاحتياط</h3>
+      <ul class="list res" id="resList"></ul>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <a class="btn wa" id="waBtn" href="#" target="_blank" rel="noopener">مشاركة واتساب</a>
+      <button class="ghost" id="copyBtn" type="button">نسخ الرابط</button>
+    </div>
+  </section>
+
+  <section class="card hide" id="admin">
+    <div class="row" style="align-items:center"><h2 style="flex:2">لوحة المدير</h2><button class="ghost sm" id="logoutBtn" type="button" style="flex:none">خروج</button></div>
+    <form id="gameForm">
+      <label for="gPlace">الملعب</label>
+      <input id="gPlace" maxlength="40" placeholder="مثال: ملعب الحي">
+      <div class="row">
+        <div><label for="gDate">يوم المباراة</label><input id="gDate" type="date" required></div>
+        <div><label for="gTime">وقت المباراة</label><input id="gTime" type="time" required value="22:00"></div>
+      </div>
+      <div class="row">
+        <div><label for="oDate">يفتح التحضير يوم</label><input id="oDate" type="date" required></div>
+        <div><label for="oTime">الساعة</label><input id="oTime" type="time" required value="21:00"></div>
+      </div>
+      <label for="gMax">عدد الأساسيين</label>
+      <input id="gMax" type="number" min="2" max="40" value="14" required>
+      <div class="row" style="margin-top:14px">
+        <button type="submit">حفظ</button>
+        <button type="button" class="ghost" id="newGameBtn">مباراة جديدة</button>
+      </div>
+      <div class="mut" style="margin-top:6px">"مباراة جديدة" تفضّي القائمة وتبدأ من جديد.</div>
+    </form>
+    <h3>الحضور</h3>
+    <div class="mut">بعد المباراة اضغط "غاب" على اللي ما جا، وينحظر رقمه.</div>
+    <ul class="list" id="adminList"></ul>
+    <h3>المحظورين</h3>
+    <ul class="list res" id="blockList"></ul>
+    <div class="mut" id="noBlocks">ما فيه محظورين.</div>
+    <div id="adminMsg"></div>
+  </section>
+
+  <div class="foot"><button type="button" id="adminBtn">🔒 دخول المدير</button></div>
+</main>
+
+<dialog id="pinDlg">
+  <form id="pinForm" method="dialog">
+    <h2>دخول المدير</h2>
+    <label for="pin">الرقم السري</label>
+    <input id="pin" type="password" inputmode="numeric" required>
+    <div id="pinMsg"></div>
+    <div class="row" style="margin-top:14px">
+      <button type="submit">دخول</button>
+      <button type="button" class="ghost" id="pinClose">إلغاء</button>
+    </div>
+  </form>
+</dialog>
+
+<script type="module">
+/* ====== الصق هنا إعدادات Firebase (من Project settings > Your apps) ====== */
+const firebaseConfig = {
+  apiKey: "AIzaSyCWJ3WVVaZxZBZY--IAXAYdC4bsox9l_5Q",
+  authDomain: "tahdir-kora.firebaseapp.com",
+  projectId: "tahdir-kora",
+  storageBucket: "tahdir-kora.firebasestorage.app",
+  messagingSenderId: "189931830455",
+  appId: "1:189931830455:web:36e331eee576e9bf21a132"
+};
+const ADMIN_PIN = "0055"; // الرقم السري حق المدير
+/* ======================================================================== */
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, doc, collection, query, where, onSnapshot, setDoc, deleteDoc, getDoc, writeBatch, Timestamp, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const $ = id => document.getElementById(id);
+const show = (el, on) => $(el).classList.toggle("hide", !on);
+const fmt = new Intl.DateTimeFormat("ar-u-nu-latn", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
+const say = (box, text, ok) => { const d = document.createElement("div"); d.className = "msg " + (ok ? "ok" : "bad"); d.textContent = text; $(box).replaceChildren(d); if (ok) setTimeout(() => d.remove(), 4000); };
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
+
+// رقم الجوال: يقبل الأرقام العربية و +966 ويحولها لصيغة 05xxxxxxxx
+const normPhone = s => {
+  let p = s.replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/\D/g, "");
+  if (p.startsWith("00966")) p = "0" + p.slice(5); else if (p.startsWith("966")) p = "0" + p.slice(3); else if (p.startsWith("5") && p.length === 9) p = "0" + p;
+  return /^05\d{8}$/.test(p) ? p : null;
+};
+const mask = p => p.slice(0, 3) + "****" + p.slice(-3);
+
+let device = store.get("fb_device");
+if (!device) { device = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); store.set("fb_device", device); }
+
+const S = { me: null, isAdmin: store.get("fb_admin") === "1", game: null, signups: [], blocks: [], blockedMe: false };
+try { S.me = JSON.parse(store.get("fb_me") || "null"); } catch (e) {}
+
+if (!firebaseConfig.apiKey) { show("setup", true); show("loading", false); }
+else start();
+
+function start() {
+  const db = getFirestore(initializeApp(firebaseConfig));
+  let unsubSign = null, unsubMe = [], unsubBlocks = null;
+  const loadTimer = setTimeout(() => { $("loading").textContent = "تعذر الاتصال، تأكد من الإنترنت."; }, 10000);
+
+  function watchMe() {
+    unsubMe.forEach(u => u()); unsubMe = []; S.blockedMe = false;
+    const flags = {};
+    const upd = () => { S.blockedMe = !!(flags.p || flags.d); render(); };
+    unsubMe.push(onSnapshot(doc(db, "blocks", "d_" + device), s => { flags.d = s.exists(); upd(); }));
+    if (S.me) unsubMe.push(onSnapshot(doc(db, "blocks", S.me.phone), s => { flags.p = s.exists(); upd(); }));
+  }
+  function watchBlocks() {
+    unsubBlocks && unsubBlocks(); unsubBlocks = null;
+    if (S.isAdmin) unsubBlocks = onSnapshot(query(collection(db, "blocks"), where("kind", "==", "phone")), s => {
+      S.blocks = s.docs.map(d => ({ id: d.id, ...d.data() })); renderBlocks();
+    });
+  }
+  watchMe(); watchBlocks();
+
+  onSnapshot(doc(db, "game", "current"), s => {
+    clearTimeout(loadTimer); show("loading", false);
+    const g = s.exists() ? s.data() : null;
+    const changed = !S.game || !g || S.game.gameId !== g.gameId;
+    S.game = g;
+    if (changed) {
+      unsubSign && unsubSign(); S.signups = [];
+      if (g) unsubSign = onSnapshot(query(collection(db, "signups"), where("gameId", "==", g.gameId)), q => {
+        S.signups = q.docs.map(d => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => (a.at?.toMillis?.() ?? Date.now()) - (b.at?.toMillis?.() ?? Date.now()));
+        render();
+      }, e => say("joinMsg", "تعذر تحميل القائمة."));
+    }
+    fillForm(); render();
+  }, e => { clearTimeout(loadTimer); $("loading").textContent = "تعذر التحميل. تأكد من إعداد Firebase."; });
+
+  setInterval(renderClock, 1000);
+
+  const active = () => S.signups.filter(x => x.status !== "noshow");
+  const mine = () => S.me && S.signups.find(x => x.phone === S.me.phone && x.status !== "noshow");
+
+  function render() {
+    const g = S.game, act = active(), max = g ? g.max : 0;
+    $("cWhen").textContent = g ? "🕘 " + fmt.format(g.gameAt.toDate()) : "لا توجد مباراة";
+    $("cPlace").hidden = !(g && g.place); if (g && g.place) $("cPlace").textContent = "📍 " + g.place;
+    $("cCount").textContent = `${Math.min(act.length, max)}/${max} لاعب`;
+    $("mainCount").textContent = `${Math.min(act.length, max)} من ${max}`;
+    const li = x => {
+      const l = document.createElement("li");
+      const n = document.createElement("span"); n.className = "nm"; n.textContent = x.name; l.append(n);
+      if (S.me && x.phone === S.me.phone) { const t = document.createElement("span"); t.className = "tag t-me"; t.textContent = "أنت"; l.append(t); }
+      if (x.status === "came") { const t = document.createElement("span"); t.className = "tag t-came"; t.textContent = "حضر"; l.append(t); }
+      return l;
+    };
+    $("mainList").replaceChildren(...act.slice(0, max).map(li));
+    $("resList").replaceChildren(...act.slice(max).map(li));
+    show("resWrap", act.length > max); show("emptyTxt", act.length === 0);
+    renderJoin(); renderAdmin(); renderClock();
+    const msg = `⚽ تحضير المباراة${g && g.place ? " - " + g.place : ""}\nسجّل من الرابط:\n${location.href.split("#")[0]}`;
+    $("waBtn").href = "https://wa.me/?text=" + encodeURIComponent(msg);
+  }
+
+  function renderJoin() {
+    if ($("loading").classList.contains("hide") === false) return;
+    const g = S.game, me = mine();
+    const open = g && Date.now() >= g.openAt.toMillis();
+    const st = S.blockedMe ? "blocked" : !S.me ? "login" : !g ? "closed" : me ? "in" : open ? "join" : "wait";
+    show("loginForm", st === "login"); show("blockedBox", st === "blocked"); show("closedBox", st === "closed");
+    show("inBox", st === "in"); show("joinBox", st === "join"); show("waitBox", st === "wait");
+    show("whoBox", !!S.me && st !== "login");
+    if (S.me) $("who").textContent = `${S.me.name} · ${mask(S.me.phone)}`;
+    if (me) {
+      const pos = active().indexOf(me) + 1;
+      $("myPos").textContent = pos <= g.max ? `ترتيبك ${pos} – أساسي` : `احتياط رقم ${pos - g.max}`;
+      show("cancelBtn", me.status === "pending");
+    }
+    if (g) $("openAtTxt").textContent = fmt.format(g.openAt.toDate());
+  }
+
+  function renderClock() {
+    const g = S.game; if (!g) return;
+    const ms = g.openAt.toMillis() - Date.now();
+    if (ms <= 0) { if (!$("waitBox").classList.contains("hide")) renderJoin(); return; }
+    const s = Math.floor(ms / 1000), p = n => String(n).padStart(2, "0"), d = Math.floor(s / 86400);
+    $("countdown").textContent = (d ? d + " يوم " : "") + `${p(Math.floor(s % 86400 / 3600))}:${p(Math.floor(s % 3600 / 60))}:${p(s % 60)}`;
+  }
+
+  // ===== اللاعب =====
+  $("loginForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const phone = normPhone($("phone").value), name = $("name").value.trim().replace(/\s+/g, " ");
+    if (!phone) return say("joinMsg", "اكتب رقم جوال صحيح يبدأ بـ 05");
+    if (name.length < 2) return say("joinMsg", "اكتب اسمك.");
+    S.me = { phone, name }; store.set("fb_me", JSON.stringify(S.me));
+    $("joinMsg").replaceChildren(); watchMe(); render();
+  });
+  $("switchBtn").addEventListener("click", e => { e.preventDefault(); S.me = null; store.del("fb_me"); watchMe(); render(); });
+
+  $("joinBtn").addEventListener("click", async () => {
+    if (!S.me || !S.game) return;
+    $("joinBtn").disabled = true;
+    try {
+      const [bp, bd] = await Promise.all([getDoc(doc(db, "blocks", S.me.phone)), getDoc(doc(db, "blocks", "d_" + device))]);
+      if (bp.exists() || bd.exists()) { S.blockedMe = true; render(); return; }
+      await setDoc(doc(db, "signups", S.game.gameId + "_" + S.me.phone), {
+        gameId: S.game.gameId, phone: S.me.phone, name: S.me.name, device, status: "pending", at: serverTimestamp()
+      });
+      say("joinMsg", "تم تحضيرك ✓", true);
+    } catch (err) {
+      say("joinMsg", err.code === "permission-denied" ? "التحضير مقفل أو رقمك محظور." : "صار خطأ، جرّب مرة ثانية.");
+    } finally { $("joinBtn").disabled = false; }
+  });
+
+  $("cancelBtn").addEventListener("click", async () => {
+    const me = mine(); if (!me) return;
+    $("cancelBtn").disabled = true;
+    try { await deleteDoc(doc(db, "signups", me.id)); say("joinMsg", "انلغى تحضيرك.", true); }
+    catch (e) { say("joinMsg", "ما قدرنا نلغي."); }
+    finally { $("cancelBtn").disabled = false; }
+  });
+
+  $("copyBtn").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(location.href.split("#")[0]); $("copyBtn").textContent = "تم النسخ ✓"; }
+    catch (e) { $("copyBtn").textContent = "انسخه من شريط العنوان"; }
+    setTimeout(() => $("copyBtn").textContent = "نسخ الرابط", 2500);
+  });
+
+  // ===== المدير =====
+  const setAdmin = on => { S.isAdmin = on; on ? store.set("fb_admin", "1") : store.del("fb_admin"); show("admin", on); show("adminBtn", !on); watchBlocks(); render(); };
+  setAdmin(S.isAdmin);
+  $("adminBtn").addEventListener("click", () => { $("pinMsg").replaceChildren(); $("pin").value = ""; $("pinDlg").showModal(); });
+  $("pinClose").addEventListener("click", () => $("pinDlg").close());
+  $("pinForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const v = $("pin").value.replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).trim();
+    if (v === ADMIN_PIN) { $("pinDlg").close(); setAdmin(true); } else say("pinMsg", "الرقم السري غلط.");
+  });
+  $("logoutBtn").addEventListener("click", () => setAdmin(false));
+
+  const toLocal = d => { const z = n => String(n).padStart(2, "0"); return [`${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`, `${z(d.getHours())}:${z(d.getMinutes())}`]; };
+  function fillForm() {
+    const g = S.game;
+    if (g) {
+      const [gd, gt] = toLocal(g.gameAt.toDate()), [od, ot] = toLocal(g.openAt.toDate());
+      $("gDate").value = gd; $("gTime").value = gt; $("oDate").value = od; $("oTime").value = ot;
+      $("gMax").value = g.max; $("gPlace").value = g.place || "";
+    } else { const [t] = toLocal(new Date()); $("gDate").value = t; $("oDate").value = t; }
+  }
+  async function saveGame(newGame) {
+    const gameAt = new Date($("gDate").value + "T" + $("gTime").value);
+    const openAt = new Date($("oDate").value + "T" + $("oTime").value);
+    const max = Math.max(2, Math.min(40, parseInt($("gMax").value, 10) || 14));
+    if (isNaN(gameAt) || isNaN(openAt)) return say("adminMsg", "تأكد من التاريخ والوقت.");
+    const gameId = (newGame || !S.game) ? "g" + Date.now().toString(36) : S.game.gameId;
+    try {
+      await setDoc(doc(db, "game", "current"), { gameId, place: $("gPlace").value.trim().slice(0, 40), max,
+        gameAt: Timestamp.fromDate(gameAt), openAt: Timestamp.fromDate(openAt) });
+      say("adminMsg", newGame ? "بدأت مباراة جديدة ✓" : "انحفظ ✓", true);
+    } catch (e) { say("adminMsg", "ما انحفظ، جرّب مرة ثانية."); }
+  }
+  $("gameForm").addEventListener("submit", e => { e.preventDefault(); saveGame(false); });
+  $("newGameBtn").addEventListener("click", () => saveGame(true));
+
+  const strip = x => { const { id, ...r } = x; return r; };
+  const btn = (t, cls, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = "sm " + cls; b.textContent = t;
+    b.onclick = async () => { b.disabled = true; try { await fn(); } catch (e) { say("adminMsg", "صار خطأ، جرّب مرة ثانية."); } b.disabled = false; }; return b; };
+
+  function renderAdmin() {
+    if (!S.isAdmin) return;
+    $("adminList").replaceChildren(...S.signups.map(x => {
+      const l = document.createElement("li");
+      const n = document.createElement("span"); n.className = "nm"; n.textContent = `${x.name} – ${x.phone}`;
+      const a = document.createElement("span"); a.className = "acts";
+      if (x.status === "noshow") { const t = document.createElement("span"); t.className = "tag t-no"; t.textContent = "غاب – محظور"; a.append(t); }
+      else {
+        a.append(btn(x.status === "came" ? "حضر ✓" : "حضر", x.status === "came" ? "" : "ghost", () =>
+          setDoc(doc(db, "signups", x.id), { ...strip(x), status: x.status === "came" ? "pending" : "came" })));
+        a.append(btn("غاب", "warn", () => noShow(x)));
+        a.append(btn("حذف", "ghost", () => deleteDoc(doc(db, "signups", x.id))));
+      }
+      l.append(n, a); return l;
+    }));
+  }
+  async function noShow(x) {
+    const b = writeBatch(db), at = Timestamp.now();
+    b.set(doc(db, "signups", x.id), { ...strip(x), status: "noshow" });
+    b.set(doc(db, "blocks", x.phone), { kind: "phone", phone: x.phone, name: x.name, device: x.device || "", at });
+    if (x.device) b.set(doc(db, "blocks", "d_" + x.device), { kind: "device", phone: x.phone, at });
+    await b.commit(); say("adminMsg", `انحظر ${x.name}`, true);
+  }
+  function renderBlocks() {
+    show("noBlocks", S.blocks.length === 0);
+    $("blockList").replaceChildren(...S.blocks.map(x => {
+      const l = document.createElement("li");
+      const n = document.createElement("span"); n.className = "nm"; n.textContent = `${x.name} – ${x.phone}`;
+      l.append(n, btn("فك الحظر", "", async () => {
+        const w = writeBatch(db);
+        w.delete(doc(db, "blocks", x.phone)); if (x.device) w.delete(doc(db, "blocks", "d_" + x.device));
+        await w.commit(); say("adminMsg", `انفك الحظر عن ${x.name}`, true);
+      })); return l;
+    }));
+  }
+}
+</script>
+</body>
+</html>

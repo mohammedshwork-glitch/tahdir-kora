@@ -126,8 +126,8 @@ table.hist{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}
     </div>
 
     <div id="lateBox" class="hide" style="text-align:center">
-      <div class="big" style="font-size:26px;color:var(--red)">انسحبت متأخر</div>
-      <p class="mut">انسحبت من هالمباراة بعد وقت الإغلاق، وانحسبت عليك غياب.</p>
+      <div class="big" id="lateTtl" style="font-size:26px;color:var(--red)">انسحبت متأخر</div>
+      <p class="mut" id="lateTxt">انسحبت من هالمباراة بعد وقت الإغلاق، وانحسبت عليك غياب.</p>
     </div>
 
     <div id="blockedBox" class="hide blockbox">
@@ -375,6 +375,11 @@ function start() {
     show("loginForm", st === "login"); show("blockedBox", st === "blocked"); show("closedBox", st === "closed");
     show("inBox", st === "in"); show("joinBox", st === "join" && !lateMe); show("waitBox", st === "wait");
     show("lateBox", st === "join" && lateMe);
+    if (lateMe) {
+      const ns = any.status === "noshow";
+      $("lateTtl").textContent = ns ? "مسجّل عليك غياب" : "انسحبت متأخر";
+      $("lateTxt").textContent = ns ? "انسجّل عليك غياب في هالمباراة. إذا هذا غلط، كلّم المدير يتراجع عنه." : "انسحبت من هالمباراة بعد وقت الإغلاق، وانحسبت عليك غياب. إذا هذا غلط، كلّم المدير.";
+    }
     show("whoBox", !!S.me && st !== "login");
     if (S.me) $("who").textContent = `${S.me.name} · ${mask(S.me.phone)}`;
     if (me) {
@@ -499,17 +504,20 @@ function start() {
       const n = document.createElement("span"); n.className = "nm"; n.textContent = `${x.name} – ${x.phone}`;
       const a = document.createElement("span"); a.className = "acts";
       const fee = S.game?.fee || 0;
-      if (x.status === "noshow") { const t = document.createElement("span"); t.className = "tag t-no"; t.textContent = "غاب – محظور"; a.append(t); }
+      if (x.status === "noshow") { const t = document.createElement("span"); t.className = "tag t-no"; t.textContent = "غاب – محظور"; a.append(t);
+        a.append(btn("↩ تراجع", "ghost", () => undo(x))); }
       else if (x.status === "late") {
         const t = document.createElement("span"); t.className = "tag t-late"; t.textContent = "انسحب متأخر"; a.append(t);
-        a.append(btn("حظر", "warn", () => noShow(x)));
+        a.append(btn("↩ تراجع", "ghost", () => undo(x)));
+        a.append(confirmBtn("حظر", () => noShow(x)));
       }
       else {
         if (fee > 0) a.append(btn(x.paid ? "دفع ✓" : "ما دفع", x.paid ? "" : "ghost", () =>
           setDoc(doc(db, "signups", x.id), { ...strip(x), paid: !x.paid })));
         a.append(btn(x.status === "came" ? "حضر ✓" : "حضر", x.status === "came" ? "" : "ghost", () =>
           setDoc(doc(db, "signups", x.id), { ...strip(x), status: x.status === "came" ? "pending" : "came" })));
-        a.append(btn("غاب", "warn", () => noShow(x)));
+        // "غاب" يطلع بس بعد بداية المباراة، ويحتاج ضغطتين
+        if (Date.now() >= S.game.gameAt.toMillis()) a.append(confirmBtn("غاب", () => noShow(x)));
         a.append(btn("حذف", "ghost", () => deleteDoc(doc(db, "signups", x.id))));
       }
       l.append(n, a); return l;
@@ -517,6 +525,23 @@ function start() {
     const fee = S.game?.fee || 0, act = active(), paid = act.filter(x => x.paid).length;
     show("paySum", fee > 0 && act.length > 0);
     if (fee > 0) $("paySum").textContent = `💰 دفع ${paid} من ${act.length} · المحصّل ${paid * fee} من ${act.length * fee} ريال`;
+  }
+  // زر يحتاج ضغطتين عشان ما يصير غلط
+  function confirmBtn(label, fn) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "sm warn"; b.textContent = label; let armed = false, tm = null;
+    b.onclick = async () => {
+      if (!armed) { armed = true; b.textContent = "متأكد؟"; tm = setTimeout(() => { armed = false; b.textContent = label; }, 3000); return; }
+      clearTimeout(tm); b.disabled = true; try { await fn(); } catch (e) { say("adminMsg", "صار خطأ، جرّب مرة ثانية."); } b.disabled = false;
+    };
+    return b;
+  }
+  // تراجع عن الغياب أو الانسحاب المتأخر: يرجع اللاعب لمكانه ويفك الحظر
+  async function undo(x) {
+    const b = writeBatch(db), { lateAt, ...rest } = strip(x);
+    b.set(doc(db, "signups", x.id), { ...rest, status: "pending" });
+    b.delete(doc(db, "blocks", x.phone));
+    if (x.device) b.delete(doc(db, "blocks", "d_" + x.device));
+    await b.commit(); say("adminMsg", `رجع ${x.name} للقائمة وانفك الحظر ✓`, true);
   }
   async function noShow(x) {
     const b = writeBatch(db), at = Timestamp.now();

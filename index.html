@@ -60,6 +60,13 @@ dialog{border:0;border-radius:18px;padding:22px;width:min(92vw,380px);background
 dialog::backdrop{background:#000a}
 .foot{text-align:center;margin-top:8px}
 .foot button{background:transparent;color:var(--mut);font-size:14px;min-height:44px}
+table.hist{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}
+.hist th,.hist td{padding:9px 6px;border-bottom:1px dashed var(--line);text-align:center;white-space:nowrap}
+.hist th:first-child,.hist td:first-child{text-align:start;white-space:normal}
+.hist th{font:700 13px Cairo,sans-serif;color:var(--mut)}
+.t-pay{background:#13834a22;color:var(--g2)}.t-unpaid{background:#ffd23f55;color:#6b5200}.t-late{background:#d8363b14;color:var(--red)}
+:root[data-theme=dark] .t-unpaid{color:var(--y)}
+.promo{background:var(--y);color:#3a2d00;font-weight:700}
 .setup{background:#fff4cc;color:#4a3a00;padding:14px;border-radius:12px;font-size:14px}
 @media(prefers-reduced-motion:no-preference){.pulse{animation:p 1.6s ease-in-out infinite}@keyframes p{50%{transform:scale(1.04)}}}
 </style>
@@ -112,7 +119,15 @@ dialog::backdrop{background:#000a}
     <div id="inBox" class="hide" style="text-align:center">
       <div class="mut">أنت محضّر ✓</div>
       <div class="big" id="myPos" style="font-size:30px"></div>
+      <div id="payTag" style="margin-top:6px"></div>
       <button class="ghost full" id="cancelBtn" type="button">إلغاء تحضيري</button>
+      <div class="mut" id="lockNote" style="margin-top:6px"></div>
+      <div class="mut" id="myStats" style="margin-top:10px"></div>
+    </div>
+
+    <div id="lateBox" class="hide" style="text-align:center">
+      <div class="big" style="font-size:26px;color:var(--red)">انسحبت متأخر</div>
+      <p class="mut">انسحبت من هالمباراة بعد وقت الإغلاق، وانحسبت عليك غياب.</p>
     </div>
 
     <div id="blockedBox" class="hide blockbox">
@@ -159,6 +174,10 @@ dialog::backdrop{background:#000a}
       </div>
       <label for="gMax">عدد الأساسيين</label>
       <input id="gMax" type="number" min="2" max="40" value="14" required>
+      <div class="row">
+        <div><label for="gFee">سعر اللاعب (ريال)</label><input id="gFee" type="number" min="0" max="1000" value="0" inputmode="numeric"></div>
+        <div><label for="gLock">يقفل الإلغاء قبل (ساعات)</label><input id="gLock" type="number" min="0" max="48" value="2" inputmode="numeric"></div>
+      </div>
       <div class="row" style="margin-top:14px">
         <button type="submit">حفظ</button>
         <button type="button" class="ghost" id="newGameBtn">مباراة جديدة</button>
@@ -168,14 +187,28 @@ dialog::backdrop{background:#000a}
     <h3>الحضور</h3>
     <div class="mut">بعد المباراة اضغط "غاب" على اللي ما جا، وينحظر رقمه.</div>
     <ul class="list" id="adminList"></ul>
+    <div class="msg ok hide" id="paySum"></div>
     <h3>المحظورين</h3>
     <ul class="list res" id="blockList"></ul>
     <div class="mut" id="noBlocks">ما فيه محظورين.</div>
+    <h3>سجل اللاعبين</h3>
+    <div class="mut">من كل المباريات: حضر / غاب / انسحب متأخر.</div>
+    <div class="scroll"><table class="hist"><thead><tr><th>اللاعب</th><th>حضر</th><th>غاب</th><th>متأخر</th><th>الالتزام</th></tr></thead><tbody id="histBody"></tbody></table></div>
+    <div class="mut" id="noHist">ما فيه سجل للحين.</div>
     <div id="adminMsg"></div>
   </section>
 
   <div class="foot"><button type="button" id="adminBtn">🔒 دخول المدير</button></div>
 </main>
+
+<dialog id="lateDlg">
+  <h2>انسحاب متأخر</h2>
+  <p>باقي على المباراة أقل من الوقت المسموح. لو انسحبت الحين <b>بينحسب عليك غياب</b> وياخذ مكانك أول واحد من الاحتياط.</p>
+  <div class="row">
+    <button type="button" class="warn" id="lateYes">انسحب</button>
+    <button type="button" class="ghost" id="lateNo">رجوع</button>
+  </div>
+</dialog>
 
 <dialog id="pinDlg">
   <form id="pinForm" method="dialog">
@@ -232,6 +265,9 @@ else start();
 function start() {
   const db = getFirestore(initializeApp(firebaseConfig));
   let unsubSign = null, unsubMe = [], unsubBlocks = null;
+  const strip = x => { const { id, ...r } = x; return r; };
+  const btn = (t, cls, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = "sm " + cls; b.textContent = t;
+    b.onclick = async () => { b.disabled = true; try { await fn(); } catch (e) { say("adminMsg", "صار خطأ، جرّب مرة ثانية."); } b.disabled = false; }; return b; };
   const loadTimer = setTimeout(() => { $("loading").textContent = "تعذر الاتصال، تأكد من الإنترنت."; }, 10000);
 
   function watchMe() {
@@ -267,8 +303,47 @@ function start() {
 
   setInterval(renderClock, 1000);
 
-  const active = () => S.signups.filter(x => x.status !== "noshow");
-  const mine = () => S.me && S.signups.find(x => x.phone === S.me.phone && x.status !== "noshow");
+  const isActive = x => x.status === "pending" || x.status === "came";
+  const active = () => S.signups.filter(isActive);
+  const mine = () => S.me && S.signups.find(x => x.phone === S.me.phone && isActive(x));
+  const myAny = () => S.me && S.signups.find(x => x.phone === S.me.phone);
+  const lockMs = g => (g.lockHours ?? 2) * 3600000;
+  const isLocked = g => Date.now() >= g.gameAt.toMillis() - lockMs(g);
+
+  // سجل الحضور
+  let unsubHist = null; S.hist = [];
+  function watchHist() {
+    unsubHist && unsubHist(); unsubHist = null; S.hist = [];
+    const q = S.isAdmin ? collection(db, "signups") : S.me ? query(collection(db, "signups"), where("phone", "==", S.me.phone)) : null;
+    if (q) unsubHist = onSnapshot(q, s => { S.hist = s.docs.map(d => d.data()); renderStats(); renderHist(); });
+  }
+  const statsOf = list => {
+    const m = new Map();
+    for (const x of list) {
+      const r = m.get(x.phone) || { phone: x.phone, name: x.name, came: 0, no: 0, late: 0 };
+      r.name = x.name;
+      if (x.status === "came") r.came++; else if (x.status === "noshow") r.no++; else if (x.status === "late") r.late++;
+      m.set(x.phone, r);
+    }
+    return [...m.values()];
+  };
+  function renderStats() {
+    if (!S.me) return;
+    const r = statsOf(S.hist).find(x => x.phone === S.me.phone);
+    $("myStats").textContent = r ? `سجلك: حضرت ${r.came} · غبت ${r.no} · انسحبت متأخر ${r.late}` : "";
+  }
+  function renderHist() {
+    if (!S.isAdmin) return;
+    const rows = statsOf(S.hist).filter(r => r.came + r.no + r.late > 0)
+      .map(r => ({ ...r, pct: Math.round(100 * r.came / (r.came + r.no + r.late)) }))
+      .sort((a, b) => b.pct - a.pct || b.came - a.came);
+    show("noHist", rows.length === 0);
+    $("histBody").replaceChildren(...rows.map(r => {
+      const tr = document.createElement("tr");
+      [r.name, r.came, r.no, r.late, r.pct + "%"].forEach(v => { const td = document.createElement("td"); td.textContent = v; tr.append(td); });
+      return tr;
+    }));
+  }
 
   function render() {
     const g = S.game, act = active(), max = g ? g.max : 0;
@@ -295,15 +370,29 @@ function start() {
     if ($("loading").classList.contains("hide") === false) return;
     const g = S.game, me = mine();
     const open = g && Date.now() >= g.openAt.toMillis();
+    const any = myAny(), lateMe = !!any && (any.status === "late" || any.status === "noshow");
     const st = S.blockedMe ? "blocked" : !S.me ? "login" : !g ? "closed" : me ? "in" : open ? "join" : "wait";
     show("loginForm", st === "login"); show("blockedBox", st === "blocked"); show("closedBox", st === "closed");
-    show("inBox", st === "in"); show("joinBox", st === "join"); show("waitBox", st === "wait");
+    show("inBox", st === "in"); show("joinBox", st === "join" && !lateMe); show("waitBox", st === "wait");
+    show("lateBox", st === "join" && lateMe);
     show("whoBox", !!S.me && st !== "login");
     if (S.me) $("who").textContent = `${S.me.name} · ${mask(S.me.phone)}`;
     if (me) {
       const pos = active().indexOf(me) + 1;
       $("myPos").textContent = pos <= g.max ? `ترتيبك ${pos} – أساسي` : `احتياط رقم ${pos - g.max}`;
+      // ترقية الاحتياط: نبهه إذا صار أساسي
+      const k = "fb_pos_" + g.gameId, prev = parseInt(store.get(k) || "0", 10);
+      if (prev > g.max && pos <= g.max) { const d = document.createElement("div"); d.className = "msg promo"; d.textContent = "🎉 صرت أساسي! أحد انسحب وأخذت مكانه."; $("joinMsg").replaceChildren(d); }
+      store.set(k, String(pos));
       show("cancelBtn", me.status === "pending");
+      const locked = isLocked(g);
+      $("cancelBtn").textContent = locked ? "انسحاب متأخر (ينحسب غياب)" : "إلغاء تحضيري";
+      $("cancelBtn").classList.toggle("warn", locked); $("cancelBtn").classList.toggle("ghost", !locked);
+      $("lockNote").textContent = me.status !== "pending" ? "" : locked ? "الإلغاء المجاني انقفل." :
+        `تقدر تلغي بدون غياب لين ${fmt.format(new Date(g.gameAt.toMillis() - lockMs(g)))}`;
+      const fee = g.fee || 0;
+      $("payTag").replaceChildren();
+      if (fee > 0) { const t = document.createElement("span"); t.className = "tag " + (me.paid ? "t-pay" : "t-unpaid"); t.textContent = me.paid ? `دفعت ${fee} ريال ✓` : `عليك ${fee} ريال`; $("payTag").append(t); }
     }
     if (g) $("openAtTxt").textContent = fmt.format(g.openAt.toDate());
   }
@@ -323,9 +412,9 @@ function start() {
     if (!phone) return say("joinMsg", "اكتب رقم جوال صحيح يبدأ بـ 05");
     if (name.length < 2) return say("joinMsg", "اكتب اسمك.");
     S.me = { phone, name }; store.set("fb_me", JSON.stringify(S.me));
-    $("joinMsg").replaceChildren(); watchMe(); render();
+    $("joinMsg").replaceChildren(); watchMe(); watchHist(); render();
   });
-  $("switchBtn").addEventListener("click", e => { e.preventDefault(); S.me = null; store.del("fb_me"); watchMe(); render(); });
+  $("switchBtn").addEventListener("click", e => { e.preventDefault(); S.me = null; store.del("fb_me"); $("myStats").textContent = ""; watchMe(); watchHist(); render(); });
 
   $("joinBtn").addEventListener("click", async () => {
     if (!S.me || !S.game) return;
@@ -344,10 +433,17 @@ function start() {
 
   $("cancelBtn").addEventListener("click", async () => {
     const me = mine(); if (!me) return;
+    if (isLocked(S.game)) { $("lateDlg").showModal(); return; }
     $("cancelBtn").disabled = true;
     try { await deleteDoc(doc(db, "signups", me.id)); say("joinMsg", "انلغى تحضيرك.", true); }
     catch (e) { say("joinMsg", "ما قدرنا نلغي."); }
     finally { $("cancelBtn").disabled = false; }
+  });
+  $("lateNo").addEventListener("click", () => $("lateDlg").close());
+  $("lateYes").addEventListener("click", async () => {
+    const me = mine(); $("lateDlg").close(); if (!me) return;
+    try { await setDoc(doc(db, "signups", me.id), { ...strip(me), status: "late", lateAt: Timestamp.now() }); say("joinMsg", "انسحبت، وانحسبت غياب.", true); }
+    catch (e) { say("joinMsg", "ما قدرنا ننسحب، جرّب مرة ثانية."); }
   });
 
   $("copyBtn").addEventListener("click", async () => {
@@ -357,7 +453,7 @@ function start() {
   });
 
   // ===== المدير =====
-  const setAdmin = on => { S.isAdmin = on; on ? store.set("fb_admin", "1") : store.del("fb_admin"); show("admin", on); show("adminBtn", !on); watchBlocks(); render(); };
+  const setAdmin = on => { S.isAdmin = on; on ? store.set("fb_admin", "1") : store.del("fb_admin"); show("admin", on); show("adminBtn", !on); watchBlocks(); watchHist(); render(); };
   setAdmin(S.isAdmin);
   $("adminBtn").addEventListener("click", () => { $("pinMsg").replaceChildren(); $("pin").value = ""; $("pinDlg").showModal(); });
   $("pinClose").addEventListener("click", () => $("pinDlg").close());
@@ -375,6 +471,7 @@ function start() {
       const [gd, gt] = toLocal(g.gameAt.toDate()), [od, ot] = toLocal(g.openAt.toDate());
       $("gDate").value = gd; $("gTime").value = gt; $("oDate").value = od; $("oTime").value = ot;
       $("gMax").value = g.max; $("gPlace").value = g.place || "";
+      $("gFee").value = g.fee || 0; $("gLock").value = g.lockHours ?? 2;
     } else { const [t] = toLocal(new Date()); $("gDate").value = t; $("oDate").value = t; }
   }
   async function saveGame(newGame) {
@@ -382,9 +479,11 @@ function start() {
     const openAt = new Date($("oDate").value + "T" + $("oTime").value);
     const max = Math.max(2, Math.min(40, parseInt($("gMax").value, 10) || 14));
     if (isNaN(gameAt) || isNaN(openAt)) return say("adminMsg", "تأكد من التاريخ والوقت.");
+    const fee = Math.max(0, Math.min(1000, parseFloat($("gFee").value) || 0));
+    const lockHours = Math.max(0, Math.min(48, parseFloat($("gLock").value) || 0));
     const gameId = (newGame || !S.game) ? "g" + Date.now().toString(36) : S.game.gameId;
     try {
-      await setDoc(doc(db, "game", "current"), { gameId, place: $("gPlace").value.trim().slice(0, 40), max,
+      await setDoc(doc(db, "game", "current"), { gameId, place: $("gPlace").value.trim().slice(0, 40), max, fee, lockHours,
         gameAt: Timestamp.fromDate(gameAt), openAt: Timestamp.fromDate(openAt) });
       say("adminMsg", newGame ? "بدأت مباراة جديدة ✓" : "انحفظ ✓", true);
     } catch (e) { say("adminMsg", "ما انحفظ، جرّب مرة ثانية."); }
@@ -392,9 +491,6 @@ function start() {
   $("gameForm").addEventListener("submit", e => { e.preventDefault(); saveGame(false); });
   $("newGameBtn").addEventListener("click", () => saveGame(true));
 
-  const strip = x => { const { id, ...r } = x; return r; };
-  const btn = (t, cls, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = "sm " + cls; b.textContent = t;
-    b.onclick = async () => { b.disabled = true; try { await fn(); } catch (e) { say("adminMsg", "صار خطأ، جرّب مرة ثانية."); } b.disabled = false; }; return b; };
 
   function renderAdmin() {
     if (!S.isAdmin) return;
@@ -402,8 +498,15 @@ function start() {
       const l = document.createElement("li");
       const n = document.createElement("span"); n.className = "nm"; n.textContent = `${x.name} – ${x.phone}`;
       const a = document.createElement("span"); a.className = "acts";
+      const fee = S.game?.fee || 0;
       if (x.status === "noshow") { const t = document.createElement("span"); t.className = "tag t-no"; t.textContent = "غاب – محظور"; a.append(t); }
+      else if (x.status === "late") {
+        const t = document.createElement("span"); t.className = "tag t-late"; t.textContent = "انسحب متأخر"; a.append(t);
+        a.append(btn("حظر", "warn", () => noShow(x)));
+      }
       else {
+        if (fee > 0) a.append(btn(x.paid ? "دفع ✓" : "ما دفع", x.paid ? "" : "ghost", () =>
+          setDoc(doc(db, "signups", x.id), { ...strip(x), paid: !x.paid })));
         a.append(btn(x.status === "came" ? "حضر ✓" : "حضر", x.status === "came" ? "" : "ghost", () =>
           setDoc(doc(db, "signups", x.id), { ...strip(x), status: x.status === "came" ? "pending" : "came" })));
         a.append(btn("غاب", "warn", () => noShow(x)));
@@ -411,6 +514,9 @@ function start() {
       }
       l.append(n, a); return l;
     }));
+    const fee = S.game?.fee || 0, act = active(), paid = act.filter(x => x.paid).length;
+    show("paySum", fee > 0 && act.length > 0);
+    if (fee > 0) $("paySum").textContent = `💰 دفع ${paid} من ${act.length} · المحصّل ${paid * fee} من ${act.length * fee} ريال`;
   }
   async function noShow(x) {
     const b = writeBatch(db), at = Timestamp.now();

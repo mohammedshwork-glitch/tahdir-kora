@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <script>
-window.__APPVER="4";
+window.__APPVER="6";
 (function(){
   function ck(){
     try{
@@ -85,6 +85,16 @@ table.hist{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}
 .hist th{font:700 13px Cairo,sans-serif;color:var(--mut)}
 .t-pay{background:#13834a22;color:var(--g2)}.t-unpaid{background:#ffd23f55;color:#6b5200}.t-late{background:#d8363b14;color:var(--red)}
 :root[data-theme=dark] .t-unpaid{color:var(--y)}
+.sec{border:1.5px solid var(--line);border-radius:14px;margin-top:12px;overflow:hidden;background:var(--card)}
+.sec>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:12px 14px;min-height:54px;font:800 17px Cairo,system-ui,sans-serif}
+.sec>summary::-webkit-details-marker{display:none}
+.sec>summary::after{content:"";width:9px;height:9px;border:solid var(--mut);border-width:0 2.5px 2.5px 0;transform:rotate(45deg);margin-inline-start:auto;transition:transform .2s;flex:none}
+.sec[open]>summary::after{transform:rotate(-135deg)}
+.sec[open]>summary{border-bottom:1px dashed var(--line)}
+.smeta{font:600 13px "IBM Plex Sans Arabic",system-ui,sans-serif;color:var(--mut);background:var(--bg);border-radius:99px;padding:2px 10px}
+.smeta:empty{display:none}
+.sec>.in{padding:4px 14px 16px}
+.dayname{font:700 13px Cairo,system-ui,sans-serif;color:var(--g2);margin-top:4px;min-height:20px}
 .promo{background:var(--y);color:#3a2d00;font-weight:700}
 .t-ban{background:#d8363b22;color:var(--red)}.t-link{background:#13834a22;color:var(--g2)}.t-off{background:var(--line);color:var(--mut)}
 .pl{flex-wrap:wrap}.pl .nm{flex:1 1 calc(100% - 44px)}.pl .acts{flex:1 1 100%;padding-right:40px}.pl .nm small{display:block;font-weight:400;color:var(--mut);font-size:13px;direction:ltr;text-align:right}
@@ -180,49 +190,70 @@ table.hist{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}
 
   <section class="card hide" id="admin">
     <div class="row" style="align-items:center"><h2 style="flex:2">لوحة المدير</h2><button class="ghost sm" id="logoutBtn" type="button" style="flex:none">خروج</button></div>
-    <form id="gameForm">
-      <label for="gPlace">الملعب</label>
-      <input id="gPlace" maxlength="40" placeholder="مثال: ملعب الحي">
-      <div class="row">
-        <div><label for="gDate">يوم المباراة</label><input id="gDate" type="date" required></div>
-        <div><label for="gTime">وقت المباراة</label><input id="gTime" type="time" required value="22:00"></div>
-      </div>
-      <div class="row">
-        <div><label for="oDate">يفتح التحضير يوم</label><input id="oDate" type="date" required></div>
-        <div><label for="oTime">الساعة</label><input id="oTime" type="time" required value="21:00"></div>
-      </div>
-      <label for="gMax">عدد الأساسيين</label>
-      <input id="gMax" type="number" min="2" max="40" value="14" required>
-      <div class="row">
-        <div><label for="gFee">سعر اللاعب (ريال)</label><input id="gFee" type="number" min="0" max="1000" value="0" inputmode="numeric"></div>
-        <div><label for="gLock">يقفل الإلغاء قبل (ساعات)</label><input id="gLock" type="number" min="0" max="48" value="2" inputmode="numeric"></div>
-      </div>
-      <div class="row" style="margin-top:14px">
-        <button type="submit">حفظ التعديلات</button>
-        <button type="button" class="ghost" id="newGameBtn">مباراة جديدة</button>
-      </div>
-      <div class="mut" style="margin-top:6px"><b>حفظ التعديلات:</b> يعدّل المباراة الحالية (الوقت، الملعب، السعر…) وتظل القائمة زي ما هي.<br><b>مباراة جديدة:</b> تبدأ المباراة الجاية بقائمة فاضية، وتنقص مباراة من حظر المحظورين.</div>
-    </form>
-    <h3>الحضور</h3>
-    <div class="mut">بعد المباراة اضغط "غاب" على اللي ما جا، وتختار عقوبته.</div>
-    <ul class="list" id="adminList"></ul>
-    <div class="msg ok hide" id="paySum"></div>
-    <h3>اللاعبين <span class="mut num" id="plCount"></span></h3>
-    <div class="mut">بس اللي تسجّلهم هنا يقدرون يدخلون ويحضّرون.</div>
-    <form id="addForm" class="row" style="margin-top:8px;align-items:flex-end">
-      <div style="flex:3"><label for="aName">الاسم</label><input id="aName" maxlength="30" required placeholder="اسم اللاعب"></div>
-      <div style="flex:3"><label for="aPhone">الجوال</label><input id="aPhone" type="tel" inputmode="numeric" maxlength="14" required placeholder="05xxxxxxxx" dir="ltr" style="text-align:right"></div>
-      <button type="submit" style="flex:none">إضافة</button>
-    </form>
-    <button type="button" class="ghost full hide" id="importBtn"></button>
-    <input id="plFilter" placeholder="🔍 دوّر بالاسم أو الرقم" style="margin-top:12px">
-    <ul class="list res" id="plList"></ul>
-    <div class="mut" id="noPl">ما فيه لاعبين للحين. أضف أول لاعب فوق.</div>
-    <h3>سجل اللاعبين</h3>
-    <div class="mut">من كل المباريات: حضر / غاب / انسحب متأخر.</div>
-    <div class="scroll"><table class="hist"><thead><tr><th>اللاعب</th><th>حضر</th><th>غاب</th><th>متأخر</th><th>الالتزام</th></tr></thead><tbody id="histBody"></tbody></table></div>
-    <div class="mut" id="noHist">ما فيه سجل للحين.</div>
     <div id="adminMsg"></div>
+
+    <details class="sec" data-k="game">
+      <summary>⚽ المباراة <span class="smeta" id="sGame"></span></summary>
+      <div class="in">
+      <form id="gameForm">
+        <label for="gPlace">الملعب</label>
+        <input id="gPlace" maxlength="40" placeholder="مثال: ملعب الحي">
+        <div class="row">
+          <div><label for="gDate">يوم المباراة</label><input id="gDate" type="date" required><div class="dayname" id="gDay"></div></div>
+          <div><label for="gTime">وقت المباراة</label><input id="gTime" type="time" required value="22:00"></div>
+        </div>
+        <div class="row">
+          <div><label for="oDate">يفتح التحضير يوم</label><input id="oDate" type="date" required><div class="dayname" id="oDay"></div></div>
+          <div><label for="oTime">الساعة</label><input id="oTime" type="time" required value="21:00"></div>
+        </div>
+        <label for="gMax">عدد الأساسيين</label>
+        <input id="gMax" type="number" min="2" max="40" value="14" required>
+        <div class="row">
+          <div><label for="gFee">سعر اللاعب (ريال)</label><input id="gFee" type="number" min="0" max="1000" value="0" inputmode="numeric"></div>
+          <div><label for="gLock">يقفل الإلغاء قبل (ساعات)</label><input id="gLock" type="number" min="0" max="48" value="2" inputmode="numeric"></div>
+        </div>
+        <div class="row" style="margin-top:14px">
+          <button type="submit">حفظ التعديلات</button>
+          <button type="button" class="ghost" id="newGameBtn">مباراة جديدة</button>
+        </div>
+        <div class="mut" style="margin-top:6px"><b>حفظ التعديلات:</b> يعدّل المباراة الحالية (الوقت، الملعب، السعر…) وتظل القائمة زي ما هي.<br><b>مباراة جديدة:</b> تبدأ المباراة الجاية بقائمة فاضية، وتنقص مباراة من حظر المحظورين.</div>
+      </form>
+      </div>
+    </details>
+
+    <details class="sec" data-k="att" open>
+      <summary>✅ الحضور <span class="smeta" id="sAtt"></span></summary>
+      <div class="in">
+        <div class="mut">بعد المباراة اضغط "غاب" على اللي ما جا، وتختار عقوبته.</div>
+        <ul class="list" id="adminList"></ul>
+        <div class="msg ok hide" id="paySum"></div>
+      </div>
+    </details>
+
+    <details class="sec" data-k="pl">
+      <summary>👥 اللاعبين <span class="smeta" id="plCount"></span></summary>
+      <div class="in">
+        <div class="mut">بس اللي تسجّلهم هنا يقدرون يدخلون ويحضّرون.</div>
+        <form id="addForm" class="row" style="margin-top:8px;align-items:flex-end">
+          <div style="flex:3"><label for="aName">الاسم</label><input id="aName" maxlength="30" required placeholder="اسم اللاعب"></div>
+          <div style="flex:3"><label for="aPhone">الجوال</label><input id="aPhone" type="tel" inputmode="numeric" maxlength="14" required placeholder="05xxxxxxxx" dir="ltr" style="text-align:right"></div>
+          <button type="submit" style="flex:none">إضافة</button>
+        </form>
+        <button type="button" class="ghost full hide" id="importBtn"></button>
+        <input id="plFilter" placeholder="🔍 دوّر بالاسم أو الرقم" style="margin-top:12px">
+        <ul class="list res" id="plList"></ul>
+        <div class="mut" id="noPl">ما فيه لاعبين للحين. أضف أول لاعب فوق.</div>
+      </div>
+    </details>
+
+    <details class="sec" data-k="hist">
+      <summary>📊 سجل اللاعبين</summary>
+      <div class="in">
+        <div class="mut">من كل المباريات: حضر / غاب / انسحب متأخر.</div>
+        <div class="scroll"><table class="hist"><thead><tr><th>اللاعب</th><th>حضر</th><th>غاب</th><th>متأخر</th><th>الالتزام</th></tr></thead><tbody id="histBody"></tbody></table></div>
+        <div class="mut" id="noHist">ما فيه سجل للحين.</div>
+      </div>
+    </details>
   </section>
 
   <div class="foot"><button type="button" id="adminBtn">🔒 دخول المدير</button></div>
@@ -452,7 +483,7 @@ function start() {
       store.set(k, String(pos));
       show("cancelBtn", me.status === "pending");
       const locked = isLocked(g);
-      $("cancelBtn").textContent = locked ? "انسحاب متأخر (ينحسب غياب)" : "إلغاء تحضيري";
+      $("cancelBtn").textContent = locked ? "انسحاب متأخر (ينحسب غياب) هاه تبي تنسحب؟" : "إلغاء تحضيري";
       $("cancelBtn").classList.toggle("warn", locked); $("cancelBtn").classList.toggle("ghost", !locked);
       $("lockNote").textContent = me.status !== "pending" ? "" : locked ? "الإلغاء المجاني انقفل." :
         `تقدر تلغي بدون غياب لين ${fmt.format(new Date(g.gameAt.toMillis() - lockMs(g)))}`;
@@ -557,6 +588,8 @@ function start() {
       $("gMax").value = g.max; $("gPlace").value = g.place || "";
       $("gFee").value = g.fee || 0; $("gLock").value = g.lockHours ?? 2;
     } else { const [t] = toLocal(new Date()); $("gDate").value = t; $("oDate").value = t; }
+    showDays();
+    $("sGame").textContent = g ? fmt.format(g.gameAt.toDate()) : "ما فيه مباراة";
   }
   async function saveGame(newGame) {
     const gameAt = new Date($("gDate").value + "T" + $("gTime").value);
@@ -574,6 +607,13 @@ function start() {
       say("adminMsg", newGame ? "بدأت مباراة جديدة ✓" : "انحفظ ✓", true);
     } catch (e) { say("adminMsg", "ما انحفظ، جرّب مرة ثانية."); }
   }
+  // اسم اليوم جنب التاريخ
+  const dayFmt = new Intl.DateTimeFormat("ar", { weekday: "long" }), dayFmt2 = new Intl.DateTimeFormat("ar-u-nu-latn", { day: "numeric", month: "long" });
+  const dayOf = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ""); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
+  const showDays = () => [["gDate", "gDay"], ["oDate", "oDay"]].forEach(([i, o]) => { const d = dayOf($(i).value); $(o).textContent = d ? `${dayFmt.format(d)} · ${dayFmt2.format(d)}` : ""; });
+  ["gDate", "oDate"].forEach(i => $(i).addEventListener("input", showDays));
+  // الأقسام: تتذكر المفتوح والمقفول
+  document.querySelectorAll("details.sec").forEach(d => { const v = store.get("fb_sec_" + d.dataset.k); if (v !== null) d.open = v === "1"; d.addEventListener("toggle", () => store.set("fb_sec_" + d.dataset.k, d.open ? "1" : "0")); });
   $("gameForm").addEventListener("submit", e => { e.preventDefault(); saveGame(false); });
   $("newGameBtn").addEventListener("click", () => saveGame(true));
 
@@ -603,6 +643,8 @@ function start() {
       l.append(n, a); return l;
     }));
     const fee = S.game?.fee || 0, act = active(), paid = act.filter(x => x.paid).length;
+    const came = S.signups.filter(x => x.status === "came").length;
+    $("sAtt").textContent = S.signups.length ? `${act.length} محضّر${came ? " · حضر " + came : ""}` : "";
     show("paySum", fee > 0 && act.length > 0);
     if (fee > 0) $("paySum").textContent = `💰 دفع ${paid} من ${act.length} · المحصّل ${paid * fee} من ${act.length * fee} ريال`;
   }
@@ -669,7 +711,7 @@ function start() {
     if (!S.isAdmin) return;
     const f = $("plFilter").value.trim(), L = S.players.filter(x => !f || x.name.includes(f) || x.id.includes(normPhone(f) || f.replace(/\D/g, "") || "~"))
       .sort((a, b) => a.name.localeCompare(b.name, "ar"));
-    $("plCount").textContent = S.players.length ? `(${S.players.length})` : "";
+    $("plCount").textContent = S.players.length ? `${S.players.length} لاعب` : "";
     show("noPl", S.players.length === 0);
     $("plList").replaceChildren(...L.map(x => {
       const l = document.createElement("li"); l.className = "pl";

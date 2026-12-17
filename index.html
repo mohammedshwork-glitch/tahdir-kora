@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <script>
-window.__APPVER="3";
+window.__APPVER="4";
 (function(){
   function ck(){
     try{
@@ -51,6 +51,7 @@ h1{font-size:clamp(30px,8vw,44px);line-height:1.05;margin:6px 0 10px;font-weight
 label{display:block;font-weight:600;margin:12px 0 6px;font-size:15px}
 input{width:100%;font:inherit;font-size:16px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);min-height:48px}
 input:focus{outline:none;border-color:var(--g2)}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;max-width:100%;text-align:right}
 button,.btn{font:700 16px Cairo,system-ui,sans-serif;border:0;border-radius:12px;padding:12px 18px;min-height:48px;cursor:pointer;background:var(--g);color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
 button:focus-visible,.btn:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 button:disabled{opacity:.45;cursor:not-allowed}
@@ -197,10 +198,10 @@ table.hist{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}
         <div><label for="gLock">يقفل الإلغاء قبل (ساعات)</label><input id="gLock" type="number" min="0" max="48" value="2" inputmode="numeric"></div>
       </div>
       <div class="row" style="margin-top:14px">
-        <button type="submit">حفظ</button>
+        <button type="submit">حفظ التعديلات</button>
         <button type="button" class="ghost" id="newGameBtn">مباراة جديدة</button>
       </div>
-      <div class="mut" style="margin-top:6px">"مباراة جديدة" تفضّي القائمة وتبدأ من جديد.</div>
+      <div class="mut" style="margin-top:6px"><b>حفظ التعديلات:</b> يعدّل المباراة الحالية (الوقت، الملعب، السعر…) وتظل القائمة زي ما هي.<br><b>مباراة جديدة:</b> تبدأ المباراة الجاية بقائمة فاضية، وتنقص مباراة من حظر المحظورين.</div>
     </form>
     <h3>الحضور</h3>
     <div class="mut">بعد المباراة اضغط "غاب" على اللي ما جا، وتختار عقوبته.</div>
@@ -579,18 +580,22 @@ function start() {
   function renderAdmin() {
     if (!S.isAdmin) return;
     $("adminList").replaceChildren(...S.signups.map(x => {
-      const l = document.createElement("li");
-      const n = document.createElement("span"); n.className = "nm"; n.textContent = `${x.name} – ${x.phone}`;
+      const l = document.createElement("li"); l.className = "pl";
+      const n = document.createElement("span"); n.className = "nm"; n.textContent = x.name; const sm = document.createElement("small"); sm.textContent = x.phone; n.append(sm);
       const a = document.createElement("span"); a.className = "acts";
       const fee = S.game?.fee || 0;
       if (x.status === "noshow" || x.status === "late") {
-        const t = document.createElement("span"); t.className = "tag " + (x.status === "noshow" ? "t-no" : "t-late"); t.textContent = x.status === "noshow" ? "غاب" : "انسحب متأخر"; a.append(t);
+        // غاب أو انسحب متأخر: بس تراجع (والعقوبة من زر "غاب")
+        const t = document.createElement("span"); t.className = "tag " + (x.status === "noshow" ? "t-no" : "t-late"); t.textContent = x.status === "noshow" ? "غاب ✗" : "انسحب متأخر"; a.append(t);
+        if (x.status === "late") a.append(btn("غاب", "warn", async () => penalty(x.phone, x.name, x)));
         a.append(btn("↩ تراجع", "ghost", () => undo(x)));
-        a.append(btn("عقوبة", "warn", async () => penalty(x.phone, x.name, x)));
+      } else if (x.status === "came") {
+        // حضر: خيار واحد بس، وتقدر تتراجع عنه
+        if (fee > 0) a.append(btn(x.paid ? "دفع ✓" : "ما دفع", x.paid ? "" : "ghost", () => updateDoc(doc(db, "signups", x.id), { paid: !x.paid })));
+        a.append(btn("حضر ✓", "", () => updateDoc(doc(db, "signups", x.id), { status: "pending" })));
       } else {
         if (fee > 0) a.append(btn(x.paid ? "دفع ✓" : "ما دفع", x.paid ? "" : "ghost", () => updateDoc(doc(db, "signups", x.id), { paid: !x.paid })));
-        a.append(btn(x.status === "came" ? "حضر ✓" : "حضر", x.status === "came" ? "" : "ghost", () =>
-          updateDoc(doc(db, "signups", x.id), { status: x.status === "came" ? "pending" : "came" })));
+        a.append(btn("حضر", "ghost", () => updateDoc(doc(db, "signups", x.id), { status: "came" })));
         // "غاب" يطلع بس بعد بداية المباراة، ويفتح العقوبات
         if (started()) a.append(btn("غاب", "warn", async () => penalty(x.phone, x.name, x)));
         a.append(btn("حذف", "ghost", () => deleteDoc(doc(db, "signups", x.id))));
@@ -674,7 +679,8 @@ function start() {
       const t = document.createElement("span"); t.className = "tag " + (left ? "t-ban" : x.uid ? "t-link" : "t-off");
       t.textContent = left === Infinity ? "محظور نهائي" : left ? `محظور · باقي ${games(left)}` : x.uid ? "داخل من جوال" : "ما دخل";
       a.append(t);
-      a.append(btn(left ? "الحظر" : "عقوبة", "warn", async () => penalty(x.id, x.name, null)));
+      // العقوبة تنعطى من زر "غاب" في الحضور، وهنا بس تعدّل الحظر أو تفكه
+      if (left) a.append(btn("تعديل الحظر", "warn", async () => penalty(x.id, x.name, null)));
       if (x.uid) a.append(btn("فك الربط", "ghost", async () => { await updateDoc(doc(db, "players", x.id), { uid: "" }); say("adminMsg", `انفك ربط ${x.name}، يقدر يدخل من أي جوال ✓`, true); }));
       a.append(confirmBtn("حذف", async () => { await deleteDoc(doc(db, "players", x.id)); say("adminMsg", `انحذف ${x.name}`, true); }));
       l.append(n, a); return l;

@@ -1,6 +1,24 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<script>
+window.__APPVER="3";
+(function(){
+  function ck(){
+    try{
+      fetch(location.pathname+'?_c='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){
+        var m=t.match(/__APPVER="(\d+)"/);
+        if(m && m[1]!==window.__APPVER){
+          var u=new URL(location.href); u.searchParams.set('v',m[1]); location.replace(u.toString());
+        }
+      }).catch(function(){});
+    }catch(e){}
+  }
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) ck(); });
+  window.addEventListener('focus', ck);
+  setTimeout(ck, 2000);
+})();
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0f6b3a">
@@ -67,6 +85,8 @@ table.hist{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}
 .t-pay{background:#13834a22;color:var(--g2)}.t-unpaid{background:#ffd23f55;color:#6b5200}.t-late{background:#d8363b14;color:var(--red)}
 :root[data-theme=dark] .t-unpaid{color:var(--y)}
 .promo{background:var(--y);color:#3a2d00;font-weight:700}
+.t-ban{background:#d8363b22;color:var(--red)}.t-link{background:#13834a22;color:var(--g2)}.t-off{background:var(--line);color:var(--mut)}
+.pl{flex-wrap:wrap}.pl .nm{flex:1 1 calc(100% - 44px)}.pl .acts{flex:1 1 100%;padding-right:40px}.pl .nm small{display:block;font-weight:400;color:var(--mut);font-size:13px;direction:ltr;text-align:right}
 .setup{background:#fff4cc;color:#4a3a00;padding:14px;border-radius:12px;font-size:14px}
 @media(prefers-reduced-motion:no-preference){.pulse{animation:p 1.6s ease-in-out infinite}@keyframes p{50%{transform:scale(1.04)}}}
 </style>
@@ -92,16 +112,14 @@ table.hist{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}
 
     <form id="loginForm" class="hide" autocomplete="on">
       <h2>دخول اللاعب</h2>
-      <div class="mut">تدخل مرة وحدة، والجوال يتذكرك.</div>
+      <div class="mut">ادخل برقم جوالك المسجّل عند المدير. تقدر تكون داخل من جوال واحد بس.</div>
       <label for="phone">رقم الجوال</label>
-      <input id="phone" type="tel" inputmode="numeric" maxlength="14" required placeholder="05xxxxxxxx" dir="ltr" style="text-align:right">
-      <label for="name">اسمك</label>
-      <input id="name" maxlength="30" required placeholder="مثال: عبدالله سالم">
-      <button class="full" type="submit">دخول</button>
+      <input id="phone" type="tel" inputmode="numeric" maxlength="14" required placeholder="05xxxxxxxx" dir="ltr" style="text-align:right" autocomplete="tel">
+      <button class="full" type="submit" id="loginBtn">دخول</button>
     </form>
 
     <div id="whoBox" class="hide mut" style="margin-bottom:10px">
-      <span id="who"></span> · <a href="#" id="switchBtn" style="color:inherit">مو أنت؟</a>
+      <span id="who"></span> · <a href="#" id="switchBtn" style="color:inherit">تسجيل خروج</a>
     </div>
 
     <div id="waitBox" class="hide" style="text-align:center">
@@ -131,8 +149,8 @@ table.hist{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}
     </div>
 
     <div id="blockedBox" class="hide blockbox">
-      <div class="big">⛔ رقمك محظور</div>
-      <p>حضّرت وما جيت الملعب. ما تقدر تحضّر لين المدير يفك الحظر.</p>
+      <div class="big" id="blkTtl">⛔ رقمك محظور</div>
+      <p id="blkTxt">حضّرت وما جيت الملعب.</p>
     </div>
 
     <div id="closedBox" class="hide" style="text-align:center">
@@ -185,12 +203,20 @@ table.hist{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}
       <div class="mut" style="margin-top:6px">"مباراة جديدة" تفضّي القائمة وتبدأ من جديد.</div>
     </form>
     <h3>الحضور</h3>
-    <div class="mut">بعد المباراة اضغط "غاب" على اللي ما جا، وينحظر رقمه.</div>
+    <div class="mut">بعد المباراة اضغط "غاب" على اللي ما جا، وتختار عقوبته.</div>
     <ul class="list" id="adminList"></ul>
     <div class="msg ok hide" id="paySum"></div>
-    <h3>المحظورين</h3>
-    <ul class="list res" id="blockList"></ul>
-    <div class="mut" id="noBlocks">ما فيه محظورين.</div>
+    <h3>اللاعبين <span class="mut num" id="plCount"></span></h3>
+    <div class="mut">بس اللي تسجّلهم هنا يقدرون يدخلون ويحضّرون.</div>
+    <form id="addForm" class="row" style="margin-top:8px;align-items:flex-end">
+      <div style="flex:3"><label for="aName">الاسم</label><input id="aName" maxlength="30" required placeholder="اسم اللاعب"></div>
+      <div style="flex:3"><label for="aPhone">الجوال</label><input id="aPhone" type="tel" inputmode="numeric" maxlength="14" required placeholder="05xxxxxxxx" dir="ltr" style="text-align:right"></div>
+      <button type="submit" style="flex:none">إضافة</button>
+    </form>
+    <button type="button" class="ghost full hide" id="importBtn"></button>
+    <input id="plFilter" placeholder="🔍 دوّر بالاسم أو الرقم" style="margin-top:12px">
+    <ul class="list res" id="plList"></ul>
+    <div class="mut" id="noPl">ما فيه لاعبين للحين. أضف أول لاعب فوق.</div>
     <h3>سجل اللاعبين</h3>
     <div class="mut">من كل المباريات: حضر / غاب / انسحب متأخر.</div>
     <div class="scroll"><table class="hist"><thead><tr><th>اللاعب</th><th>حضر</th><th>غاب</th><th>متأخر</th><th>الالتزام</th></tr></thead><tbody id="histBody"></tbody></table></div>
@@ -210,6 +236,20 @@ table.hist{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}
   </div>
 </dialog>
 
+<dialog id="penDlg">
+  <h2 id="penTtl">عقوبة</h2>
+  <p class="mut" id="penTxt"></p>
+  <div style="display:grid;gap:8px">
+    <button type="button" class="warn" data-pen="1">حظر مباراة وحدة</button>
+    <button type="button" class="warn" data-pen="2">حظر مباراتين</button>
+    <button type="button" class="warn" data-pen="3">حظر ٣ مباريات</button>
+    <button type="button" class="warn" data-pen="forever">حظر نهائي</button>
+    <button type="button" class="ghost" data-pen="none" id="penNone">غياب بدون حظر</button>
+    <button type="button" class="ghost" data-pen="lift" id="penLift">فك الحظر</button>
+    <button type="button" class="ghost" data-pen="cancel">رجوع</button>
+  </div>
+</dialog>
+
 <dialog id="pinDlg">
   <form id="pinForm" method="dialog">
     <h2>دخول المدير</h2>
@@ -224,7 +264,7 @@ table.hist{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}
 </dialog>
 
 <script type="module">
-/* ====== الصق هنا إعدادات Firebase (من Project settings > Your apps) ====== */
+/* ====== إعدادات Firebase ====== */
 const firebaseConfig = {
   apiKey: "AIzaSyCWJ3WVVaZxZBZY--IAXAYdC4bsox9l_5Q",
   authDomain: "tahdir-kora.firebaseapp.com",
@@ -233,17 +273,19 @@ const firebaseConfig = {
   messagingSenderId: "189931830455",
   appId: "1:189931830455:web:36e331eee576e9bf21a132"
 };
-const ADMIN_PIN = "0055"; // الرقم السري حق المدير
-/* ======================================================================== */
+// الرقم السري حق المدير صار في قواعد Firebase (مو هنا) عشان ما أحد يشوفه
+/* ================================ */
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, doc, collection, query, where, onSnapshot, setDoc, deleteDoc, getDoc, writeBatch, Timestamp, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, collection, query, where, onSnapshot, setDoc, updateDoc, deleteDoc, getDoc, getDocs, writeBatch, Timestamp, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const $ = id => document.getElementById(id);
 const show = (el, on) => $(el).classList.toggle("hide", !on);
 const fmt = new Intl.DateTimeFormat("ar-u-nu-latn", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
 const say = (box, text, ok) => { const d = document.createElement("div"); d.className = "msg " + (ok ? "ok" : "bad"); d.textContent = text; $(box).replaceChildren(d); if (ok) setTimeout(() => d.remove(), 4000); };
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
+const FOREVER = 1e9;
 
 // رقم الجوال: يقبل الأرقام العربية و +966 ويحولها لصيغة 05xxxxxxxx
 const normPhone = s => {
@@ -252,54 +294,68 @@ const normPhone = s => {
   return /^05\d{8}$/.test(p) ? p : null;
 };
 const mask = p => p.slice(0, 3) + "****" + p.slice(-3);
+const games = n => n === 1 ? "مباراة وحدة" : n === 2 ? "مباراتين" : n + " مباريات";
 
-let device = store.get("fb_device");
-if (!device) { device = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); store.set("fb_device", device); }
-
-const S = { me: null, isAdmin: store.get("fb_admin") === "1", game: null, signups: [], blocks: [], blockedMe: false };
+const S = { uid: null, me: null, meDoc: null, isAdmin: false, game: null, signups: [], players: [], hist: [] };
 try { S.me = JSON.parse(store.get("fb_me") || "null"); } catch (e) {}
 
-if (!firebaseConfig.apiKey) { show("setup", true); show("loading", false); }
-else start();
+start();
 
 function start() {
-  const db = getFirestore(initializeApp(firebaseConfig));
-  let unsubSign = null, unsubMe = [], unsubBlocks = null;
+  const app = initializeApp(firebaseConfig), db = getFirestore(app), auth = getAuth(app);
+  let unsubSign = null, unsubMe = null, unsubPl = null, unsubHist = null;
   const strip = x => { const { id, ...r } = x; return r; };
   const btn = (t, cls, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = "sm " + cls; b.textContent = t;
     b.onclick = async () => { b.disabled = true; try { await fn(); } catch (e) { say("adminMsg", "صار خطأ، جرّب مرة ثانية."); } b.disabled = false; }; return b; };
-  const loadTimer = setTimeout(() => { $("loading").textContent = "تعذر الاتصال، تأكد من الإنترنت."; }, 10000);
+  const loadTimer = setTimeout(() => { $("loading").textContent = "تعذر الاتصال، تأكد من الإنترنت."; }, 12000);
+
+  const seq = () => (S.game && S.game.seq) || 1;
+  const started = () => S.game && Date.now() >= S.game.gameAt.toMillis();
+  // كم مباراة باقي على حظر اللاعب (0 = مو محظور)
+  const banLeft = p => { const u = (p && p.banUntil) || 0; if (u >= FOREVER) return Infinity; const l = u - seq() + (started() ? 0 : 1); return Math.max(0, l); };
+  const bannedNow = p => ((p && p.banUntil) || 0) >= seq();
+
+  // ===== الدخول (كل جوال له هوية خاصة فيه) =====
+  onAuthStateChanged(auth, async u => {
+    if (!u) { try { await signInAnonymously(auth); } catch (e) { clearTimeout(loadTimer); $("loading").textContent = "تعذر الدخول. تأكد إن الدخول المجهول مفعّل في Firebase."; } return; }
+    S.uid = u.uid;
+    try { S.isAdmin = (await getDoc(doc(db, "admins", u.uid))).exists(); } catch (e) { S.isAdmin = false; }
+    setAdminUI(); watchMe(); watchHist(); watchGame();
+  });
 
   function watchMe() {
-    unsubMe.forEach(u => u()); unsubMe = []; S.blockedMe = false;
-    const flags = {};
-    const upd = () => { S.blockedMe = !!(flags.p || flags.d); render(); };
-    unsubMe.push(onSnapshot(doc(db, "blocks", "d_" + device), s => { flags.d = s.exists(); upd(); }));
-    if (S.me) unsubMe.push(onSnapshot(doc(db, "blocks", S.me.phone), s => { flags.p = s.exists(); upd(); }));
+    unsubMe && unsubMe(); unsubMe = null; S.meDoc = null;
+    if (!S.me) return render();
+    unsubMe = onSnapshot(doc(db, "players", S.me.phone), s => {
+      if (!s.exists()) { logoutLocal("رقمك مو في قائمة اللاعبين. كلّم المدير يضيفك."); return; }
+      const d = s.data();
+      if (d.uid !== S.uid) { logoutLocal("انسجّل خروجك من هالجوال. ادخل برقمك مرة ثانية."); return; }
+      S.meDoc = d; S.me.name = d.name; store.set("fb_me", JSON.stringify(S.me)); render();
+    }, () => render());
   }
-  function watchBlocks() {
-    unsubBlocks && unsubBlocks(); unsubBlocks = null;
-    if (S.isAdmin) unsubBlocks = onSnapshot(query(collection(db, "blocks"), where("kind", "==", "phone")), s => {
-      S.blocks = s.docs.map(d => ({ id: d.id, ...d.data() })); renderBlocks();
-    });
+  function logoutLocal(msg) {
+    unsubMe && unsubMe(); unsubMe = null;
+    S.me = null; S.meDoc = null; store.del("fb_me"); $("myStats").textContent = "";
+    watchHist(); render(); if (msg) say("joinMsg", msg);
   }
-  watchMe(); watchBlocks();
 
-  onSnapshot(doc(db, "game", "current"), s => {
-    clearTimeout(loadTimer); show("loading", false);
-    const g = s.exists() ? s.data() : null;
-    const changed = !S.game || !g || S.game.gameId !== g.gameId;
-    S.game = g;
-    if (changed) {
-      unsubSign && unsubSign(); S.signups = [];
-      if (g) unsubSign = onSnapshot(query(collection(db, "signups"), where("gameId", "==", g.gameId)), q => {
-        S.signups = q.docs.map(d => ({ id: d.id, ...d.data() }))
-          .sort((a, b) => (a.at?.toMillis?.() ?? Date.now()) - (b.at?.toMillis?.() ?? Date.now()));
-        render();
-      }, e => say("joinMsg", "تعذر تحميل القائمة."));
-    }
-    fillForm(); render();
-  }, e => { clearTimeout(loadTimer); $("loading").textContent = "تعذر التحميل. تأكد من إعداد Firebase."; });
+  function watchGame() {
+    onSnapshot(doc(db, "game", "current"), s => {
+      clearTimeout(loadTimer); show("loading", false);
+      const g = s.exists() ? s.data() : null;
+      const changed = !S.game || !g || S.game.gameId !== g.gameId;
+      S.game = g;
+      if (changed) {
+        unsubSign && unsubSign(); S.signups = [];
+        if (g) unsubSign = onSnapshot(query(collection(db, "signups"), where("gameId", "==", g.gameId)), q => {
+          S.signups = q.docs.map(d => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => (a.at?.toMillis?.() ?? Date.now()) - (b.at?.toMillis?.() ?? Date.now()));
+          render();
+        }, () => say("joinMsg", "تعذر تحميل القائمة."));
+      }
+      fillForm(); render();
+    }, () => { clearTimeout(loadTimer); $("loading").textContent = "تعذر التحميل. تأكد من الإنترنت."; });
+  }
 
   setInterval(renderClock, 1000);
 
@@ -310,12 +366,11 @@ function start() {
   const lockMs = g => (g.lockHours ?? 2) * 3600000;
   const isLocked = g => Date.now() >= g.gameAt.toMillis() - lockMs(g);
 
-  // سجل الحضور
-  let unsubHist = null; S.hist = [];
+  // ===== السجل =====
   function watchHist() {
     unsubHist && unsubHist(); unsubHist = null; S.hist = [];
     const q = S.isAdmin ? collection(db, "signups") : S.me ? query(collection(db, "signups"), where("phone", "==", S.me.phone)) : null;
-    if (q) unsubHist = onSnapshot(q, s => { S.hist = s.docs.map(d => d.data()); renderStats(); renderHist(); });
+    if (q) unsubHist = onSnapshot(q, s => { S.hist = s.docs.map(d => d.data()); renderStats(); renderHist(); renderPlayers(); });
   }
   const statsOf = list => {
     const m = new Map();
@@ -361,20 +416,26 @@ function start() {
     $("mainList").replaceChildren(...act.slice(0, max).map(li));
     $("resList").replaceChildren(...act.slice(max).map(li));
     show("resWrap", act.length > max); show("emptyTxt", act.length === 0);
-    renderJoin(); renderAdmin(); renderClock();
-    const msg = `⚽ تحضير المباراة${g && g.place ? " - " + g.place : ""}\nسجّل من الرابط:\n${location.href.split("#")[0]}`;
+    renderJoin(); renderAdmin(); renderPlayers(); renderClock();
+    const msg = `⚽ تحضير المباراة${g && g.place ? " - " + g.place : ""}\nسجّل من الرابط:\n${location.href.split("#")[0].split("?")[0]}`;
     $("waBtn").href = "https://wa.me/?text=" + encodeURIComponent(msg);
   }
 
   function renderJoin() {
-    if ($("loading").classList.contains("hide") === false) return;
-    const g = S.game, me = mine();
+    if (!$("loading").classList.contains("hide")) return;
+    const g = S.game, me = mine(), p = S.meDoc;
     const open = g && Date.now() >= g.openAt.toMillis();
     const any = myAny(), lateMe = !!any && (any.status === "late" || any.status === "noshow");
-    const st = S.blockedMe ? "blocked" : !S.me ? "login" : !g ? "closed" : me ? "in" : open ? "join" : "wait";
+    const blocked = !!(S.me && p && bannedNow(p));
+    const st = !S.me ? "login" : !p ? "loadingMe" : blocked && !me ? "blocked" : !g ? "closed" : me ? "in" : open ? "join" : "wait";
     show("loginForm", st === "login"); show("blockedBox", st === "blocked"); show("closedBox", st === "closed");
     show("inBox", st === "in"); show("joinBox", st === "join" && !lateMe); show("waitBox", st === "wait");
     show("lateBox", st === "join" && lateMe);
+    if (st === "blocked") {
+      const left = banLeft(p);
+      $("blkTtl").textContent = left === Infinity ? "⛔ رقمك محظور نهائياً" : "⛔ رقمك محظور";
+      $("blkTxt").textContent = left === Infinity ? "ما تقدر تحضّر. إذا عندك سؤال كلّم المدير." : `باقي عليك ${games(left)} ما تقدر تحضّر فيها.`;
+    }
     if (lateMe) {
       const ns = any.status === "noshow";
       $("lateTtl").textContent = ns ? "مسجّل عليك غياب" : "انسحبت متأخر";
@@ -385,7 +446,6 @@ function start() {
     if (me) {
       const pos = active().indexOf(me) + 1;
       $("myPos").textContent = pos <= g.max ? `ترتيبك ${pos} – أساسي` : `احتياط رقم ${pos - g.max}`;
-      // ترقية الاحتياط: نبهه إذا صار أساسي
       const k = "fb_pos_" + g.gameId, prev = parseInt(store.get(k) || "0", 10);
       if (prev > g.max && pos <= g.max) { const d = document.createElement("div"); d.className = "msg promo"; d.textContent = "🎉 صرت أساسي! أحد انسحب وأخذت مكانه."; $("joinMsg").replaceChildren(d); }
       store.set(k, String(pos));
@@ -413,22 +473,34 @@ function start() {
   // ===== اللاعب =====
   $("loginForm").addEventListener("submit", async e => {
     e.preventDefault();
-    const phone = normPhone($("phone").value), name = $("name").value.trim().replace(/\s+/g, " ");
+    const phone = normPhone($("phone").value);
     if (!phone) return say("joinMsg", "اكتب رقم جوال صحيح يبدأ بـ 05");
-    if (name.length < 2) return say("joinMsg", "اكتب اسمك.");
-    S.me = { phone, name }; store.set("fb_me", JSON.stringify(S.me));
-    $("joinMsg").replaceChildren(); watchMe(); watchHist(); render();
+    if (!S.uid) return say("joinMsg", "لحظة، جاري الاتصال… جرّب بعد ثواني.");
+    $("loginBtn").disabled = true;
+    try {
+      const ref = doc(db, "players", phone), s = await getDoc(ref);
+      if (!s.exists()) return say("joinMsg", "رقمك مو مسجّل. كلّم المدير يضيفك.");
+      const d = s.data();
+      if (d.uid && d.uid !== S.uid) return say("joinMsg", "رقمك داخل من جوال ثاني. سجّل خروج منه أول، أو كلّم المدير يفك الربط.");
+      if (d.uid !== S.uid) await updateDoc(ref, { uid: S.uid });
+      S.me = { phone, name: d.name }; store.set("fb_me", JSON.stringify(S.me));
+      $("joinMsg").replaceChildren(); $("phone").value = ""; watchMe(); watchHist();
+    } catch (err) { say("joinMsg", err.code === "permission-denied" ? "رقمك داخل من جوال ثاني. سجّل خروج منه أول، أو كلّم المدير." : "صار خطأ، جرّب مرة ثانية."); }
+    finally { $("loginBtn").disabled = false; }
   });
-  $("switchBtn").addEventListener("click", e => { e.preventDefault(); S.me = null; store.del("fb_me"); $("myStats").textContent = ""; watchMe(); watchHist(); render(); });
+  $("switchBtn").addEventListener("click", async e => {
+    e.preventDefault(); if (!S.me) return;
+    try { await updateDoc(doc(db, "players", S.me.phone), { uid: "" }); } catch (err) {}
+    logoutLocal(); say("joinMsg", "سجّلت خروجك ✓ تقدر تدخل من أي جوال.", true);
+  });
 
   $("joinBtn").addEventListener("click", async () => {
-    if (!S.me || !S.game) return;
+    if (!S.me || !S.game || !S.meDoc) return;
+    if (bannedNow(S.meDoc)) return render();
     $("joinBtn").disabled = true;
     try {
-      const [bp, bd] = await Promise.all([getDoc(doc(db, "blocks", S.me.phone)), getDoc(doc(db, "blocks", "d_" + device))]);
-      if (bp.exists() || bd.exists()) { S.blockedMe = true; render(); return; }
       await setDoc(doc(db, "signups", S.game.gameId + "_" + S.me.phone), {
-        gameId: S.game.gameId, phone: S.me.phone, name: S.me.name, device, status: "pending", at: serverTimestamp()
+        gameId: S.game.gameId, seq: seq(), phone: S.me.phone, name: S.meDoc.name, uid: S.uid, status: "pending", at: serverTimestamp()
       });
       say("joinMsg", "تم تحضيرك ✓", true);
     } catch (err) {
@@ -447,27 +519,33 @@ function start() {
   $("lateNo").addEventListener("click", () => $("lateDlg").close());
   $("lateYes").addEventListener("click", async () => {
     const me = mine(); $("lateDlg").close(); if (!me) return;
-    try { await setDoc(doc(db, "signups", me.id), { ...strip(me), status: "late", lateAt: Timestamp.now() }); say("joinMsg", "انسحبت، وانحسبت غياب.", true); }
+    try { await updateDoc(doc(db, "signups", me.id), { status: "late", lateAt: Timestamp.now() }); say("joinMsg", "انسحبت، وانحسبت غياب.", true); }
     catch (e) { say("joinMsg", "ما قدرنا ننسحب، جرّب مرة ثانية."); }
   });
 
   $("copyBtn").addEventListener("click", async () => {
-    try { await navigator.clipboard.writeText(location.href.split("#")[0]); $("copyBtn").textContent = "تم النسخ ✓"; }
+    try { await navigator.clipboard.writeText(location.href.split("#")[0].split("?")[0]); $("copyBtn").textContent = "تم النسخ ✓"; }
     catch (e) { $("copyBtn").textContent = "انسخه من شريط العنوان"; }
     setTimeout(() => $("copyBtn").textContent = "نسخ الرابط", 2500);
   });
 
   // ===== المدير =====
-  const setAdmin = on => { S.isAdmin = on; on ? store.set("fb_admin", "1") : store.del("fb_admin"); show("admin", on); show("adminBtn", !on); watchBlocks(); watchHist(); render(); };
-  setAdmin(S.isAdmin);
+  function setAdminUI() {
+    show("admin", S.isAdmin); show("adminBtn", !S.isAdmin);
+    unsubPl && unsubPl(); unsubPl = null; S.players = [];
+    if (S.isAdmin) unsubPl = onSnapshot(collection(db, "players"), s => { S.players = s.docs.map(d => ({ id: d.id, ...d.data() })); renderPlayers(); });
+    watchHist(); render();
+  }
   $("adminBtn").addEventListener("click", () => { $("pinMsg").replaceChildren(); $("pin").value = ""; $("pinDlg").showModal(); });
   $("pinClose").addEventListener("click", () => $("pinDlg").close());
-  $("pinForm").addEventListener("submit", e => {
+  $("pinForm").addEventListener("submit", async e => {
     e.preventDefault();
     const v = $("pin").value.replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).trim();
-    if (v === ADMIN_PIN) { $("pinDlg").close(); setAdmin(true); } else say("pinMsg", "الرقم السري غلط.");
+    if (!S.uid) return say("pinMsg", "لحظة، جاري الاتصال…");
+    try { await setDoc(doc(db, "admins", S.uid), { pin: v, at: serverTimestamp() }); $("pinDlg").close(); S.isAdmin = true; setAdminUI(); }
+    catch (err) { say("pinMsg", "الرقم السري غلط."); }
   });
-  $("logoutBtn").addEventListener("click", () => setAdmin(false));
+  $("logoutBtn").addEventListener("click", async () => { try { await deleteDoc(doc(db, "admins", S.uid)); } catch (e) {} S.isAdmin = false; setAdminUI(); });
 
   const toLocal = d => { const z = n => String(n).padStart(2, "0"); return [`${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`, `${z(d.getHours())}:${z(d.getMinutes())}`]; };
   function fillForm() {
@@ -486,16 +564,17 @@ function start() {
     if (isNaN(gameAt) || isNaN(openAt)) return say("adminMsg", "تأكد من التاريخ والوقت.");
     const fee = Math.max(0, Math.min(1000, parseFloat($("gFee").value) || 0));
     const lockHours = Math.max(0, Math.min(48, parseFloat($("gLock").value) || 0));
-    const gameId = (newGame || !S.game) ? "g" + Date.now().toString(36) : S.game.gameId;
+    const isNew = newGame || !S.game;
+    const gameId = isNew ? "g" + Date.now().toString(36) : S.game.gameId;
+    const nseq = isNew ? ((S.game && S.game.seq) || 1) + (S.game ? 1 : 0) : seq();
     try {
-      await setDoc(doc(db, "game", "current"), { gameId, place: $("gPlace").value.trim().slice(0, 40), max, fee, lockHours,
+      await setDoc(doc(db, "game", "current"), { gameId, seq: nseq, place: $("gPlace").value.trim().slice(0, 40), max, fee, lockHours,
         gameAt: Timestamp.fromDate(gameAt), openAt: Timestamp.fromDate(openAt) });
       say("adminMsg", newGame ? "بدأت مباراة جديدة ✓" : "انحفظ ✓", true);
     } catch (e) { say("adminMsg", "ما انحفظ، جرّب مرة ثانية."); }
   }
   $("gameForm").addEventListener("submit", e => { e.preventDefault(); saveGame(false); });
   $("newGameBtn").addEventListener("click", () => saveGame(true));
-
 
   function renderAdmin() {
     if (!S.isAdmin) return;
@@ -504,20 +583,16 @@ function start() {
       const n = document.createElement("span"); n.className = "nm"; n.textContent = `${x.name} – ${x.phone}`;
       const a = document.createElement("span"); a.className = "acts";
       const fee = S.game?.fee || 0;
-      if (x.status === "noshow") { const t = document.createElement("span"); t.className = "tag t-no"; t.textContent = "غاب – محظور"; a.append(t);
-        a.append(btn("↩ تراجع", "ghost", () => undo(x))); }
-      else if (x.status === "late") {
-        const t = document.createElement("span"); t.className = "tag t-late"; t.textContent = "انسحب متأخر"; a.append(t);
+      if (x.status === "noshow" || x.status === "late") {
+        const t = document.createElement("span"); t.className = "tag " + (x.status === "noshow" ? "t-no" : "t-late"); t.textContent = x.status === "noshow" ? "غاب" : "انسحب متأخر"; a.append(t);
         a.append(btn("↩ تراجع", "ghost", () => undo(x)));
-        a.append(confirmBtn("حظر", () => noShow(x)));
-      }
-      else {
-        if (fee > 0) a.append(btn(x.paid ? "دفع ✓" : "ما دفع", x.paid ? "" : "ghost", () =>
-          setDoc(doc(db, "signups", x.id), { ...strip(x), paid: !x.paid })));
+        a.append(btn("عقوبة", "warn", async () => penalty(x.phone, x.name, x)));
+      } else {
+        if (fee > 0) a.append(btn(x.paid ? "دفع ✓" : "ما دفع", x.paid ? "" : "ghost", () => updateDoc(doc(db, "signups", x.id), { paid: !x.paid })));
         a.append(btn(x.status === "came" ? "حضر ✓" : "حضر", x.status === "came" ? "" : "ghost", () =>
-          setDoc(doc(db, "signups", x.id), { ...strip(x), status: x.status === "came" ? "pending" : "came" })));
-        // "غاب" يطلع بس بعد بداية المباراة، ويحتاج ضغطتين
-        if (Date.now() >= S.game.gameAt.toMillis()) a.append(confirmBtn("غاب", () => noShow(x)));
+          updateDoc(doc(db, "signups", x.id), { status: x.status === "came" ? "pending" : "came" })));
+        // "غاب" يطلع بس بعد بداية المباراة، ويفتح العقوبات
+        if (started()) a.append(btn("غاب", "warn", async () => penalty(x.phone, x.name, x)));
         a.append(btn("حذف", "ghost", () => deleteDoc(doc(db, "signups", x.id))));
       }
       l.append(n, a); return l;
@@ -535,32 +610,95 @@ function start() {
     };
     return b;
   }
-  // تراجع عن الغياب أو الانسحاب المتأخر: يرجع اللاعب لمكانه ويفك الحظر
+  // تراجع عن الغياب أو الانسحاب المتأخر: يرجع اللاعب لمكانه
   async function undo(x) {
-    const b = writeBatch(db), { lateAt, ...rest } = strip(x);
-    b.set(doc(db, "signups", x.id), { ...rest, status: "pending" });
-    b.delete(doc(db, "blocks", x.phone));
-    if (x.device) b.delete(doc(db, "blocks", "d_" + x.device));
-    await b.commit(); say("adminMsg", `رجع ${x.name} للقائمة وانفك الحظر ✓`, true);
+    const { lateAt, ...rest } = strip(x);
+    await setDoc(doc(db, "signups", x.id), { ...rest, status: "pending" });
+    say("adminMsg", `رجع ${x.name} للقائمة ✓ (إذا عليه حظر، فكّه من قائمة اللاعبين)`, true);
   }
-  async function noShow(x) {
-    const b = writeBatch(db), at = Timestamp.now();
-    b.set(doc(db, "signups", x.id), { ...strip(x), status: "noshow" });
-    b.set(doc(db, "blocks", x.phone), { kind: "phone", phone: x.phone, name: x.name, device: x.device || "", at });
-    if (x.device) b.set(doc(db, "blocks", "d_" + x.device), { kind: "device", phone: x.phone, at });
-    await b.commit(); say("adminMsg", `انحظر ${x.name}`, true);
+
+  // ===== العقوبات =====
+  let penCtx = null;
+  function penalty(phone, name, signup) {
+    penCtx = { phone, name, signup };
+    const p = S.players.find(x => x.id === phone), left = banLeft(p);
+    $("penTtl").textContent = `عقوبة ${name}`;
+    $("penTxt").textContent = signup ? "سجّل عليه غياب، واختر الحظر:" : left === Infinity ? "محظور نهائياً حالياً." : left > 0 ? `محظور حالياً، باقي ${games(left)}.` : "اختر العقوبة:";
+    show("penNone", !!signup && signup.status !== "noshow"); show("penLift", !!(p && left > 0));
+    $("penDlg").showModal();
   }
-  function renderBlocks() {
-    show("noBlocks", S.blocks.length === 0);
-    $("blockList").replaceChildren(...S.blocks.map(x => {
-      const l = document.createElement("li");
-      const n = document.createElement("span"); n.className = "nm"; n.textContent = `${x.name} – ${x.phone}`;
-      l.append(n, btn("فك الحظر", "", async () => {
-        const w = writeBatch(db);
-        w.delete(doc(db, "blocks", x.phone)); if (x.device) w.delete(doc(db, "blocks", "d_" + x.device));
-        await w.commit(); say("adminMsg", `انفك الحظر عن ${x.name}`, true);
-      })); return l;
+  $("penDlg").addEventListener("click", async e => {
+    const b = e.target.closest("button[data-pen]"); if (!b) return;
+    const k = b.dataset.pen; $("penDlg").close(); if (k === "cancel" || !penCtx) return;
+    const { phone, name, signup } = penCtx; penCtx = null;
+    try {
+      const w = writeBatch(db);
+      if (signup && signup.status !== "noshow" && k !== "lift") w.update(doc(db, "signups", signup.id), { status: "noshow" });
+      if (k === "lift") w.update(doc(db, "players", phone), { banUntil: 0 });
+      else if (k !== "none") {
+        // الحظر يبدأ من المباراة الجاية (أو الحالية إذا ما بدأت للحين)
+        const base = signup ? (signup.seq || seq()) : (started() ? seq() : seq() - 1);
+        const until = k === "forever" ? FOREVER : base + Number(k);
+        w.update(doc(db, "players", phone), { banUntil: until });
+        // إذا محضّر في مباراة يشمله الحظر، يطلع منها
+        const cur = S.signups.find(x => x.phone === phone && x.status === "pending" && (!signup || x.id !== signup.id));
+        if (cur && seq() <= until) w.delete(doc(db, "signups", cur.id));
+      }
+      await w.commit();
+      say("adminMsg", k === "lift" ? `انفك الحظر عن ${name} ✓` : k === "none" ? `انسجّل غياب على ${name}` : k === "forever" ? `انحظر ${name} نهائياً` : `انحظر ${name} ${games(Number(k))}`, true);
+    } catch (err) { say("adminMsg", err.code === "not-found" ? "اللاعب مو موجود في قائمة اللاعبين. أضفه أول." : "صار خطأ، جرّب مرة ثانية."); }
+  });
+
+  // ===== قائمة اللاعبين =====
+  $("addForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const name = $("aName").value.trim().replace(/\s+/g, " "), phone = normPhone($("aPhone").value);
+    if (name.length < 2) return say("adminMsg", "اكتب اسم اللاعب.");
+    if (!phone) return say("adminMsg", "اكتب رقم جوال صحيح يبدأ بـ 05");
+    if (S.players.some(x => x.id === phone)) return say("adminMsg", "هالرقم مسجّل من قبل.");
+    try { await setDoc(doc(db, "players", phone), { name, phone, uid: "", banUntil: 0, at: serverTimestamp() }); $("aName").value = ""; $("aPhone").value = ""; $("aName").focus(); say("adminMsg", `انضاف ${name} ✓`, true); }
+    catch (err) { say("adminMsg", "ما انضاف، جرّب مرة ثانية."); }
+  });
+  $("plFilter").addEventListener("input", () => renderPlayers());
+  function renderPlayers() {
+    if (!S.isAdmin) return;
+    const f = $("plFilter").value.trim(), L = S.players.filter(x => !f || x.name.includes(f) || x.id.includes(normPhone(f) || f.replace(/\D/g, "") || "~"))
+      .sort((a, b) => a.name.localeCompare(b.name, "ar"));
+    $("plCount").textContent = S.players.length ? `(${S.players.length})` : "";
+    show("noPl", S.players.length === 0);
+    $("plList").replaceChildren(...L.map(x => {
+      const l = document.createElement("li"); l.className = "pl";
+      const n = document.createElement("span"); n.className = "nm"; n.textContent = x.name; const sm = document.createElement("small"); sm.textContent = x.id; n.append(sm);
+      const a = document.createElement("span"); a.className = "acts";
+      const left = banLeft(x);
+      const t = document.createElement("span"); t.className = "tag " + (left ? "t-ban" : x.uid ? "t-link" : "t-off");
+      t.textContent = left === Infinity ? "محظور نهائي" : left ? `محظور · باقي ${games(left)}` : x.uid ? "داخل من جوال" : "ما دخل";
+      a.append(t);
+      a.append(btn(left ? "الحظر" : "عقوبة", "warn", async () => penalty(x.id, x.name, null)));
+      if (x.uid) a.append(btn("فك الربط", "ghost", async () => { await updateDoc(doc(db, "players", x.id), { uid: "" }); say("adminMsg", `انفك ربط ${x.name}، يقدر يدخل من أي جوال ✓`, true); }));
+      a.append(confirmBtn("حذف", async () => { await deleteDoc(doc(db, "players", x.id)); say("adminMsg", `انحذف ${x.name}`, true); }));
+      l.append(n, a); return l;
     }));
+    // استيراد اللاعبين القدامى من المباريات السابقة
+    const have = new Set(S.players.map(x => x.id)), old = new Map();
+    for (const h of S.hist) if (h.phone && !have.has(h.phone) && /^05\d{8}$/.test(h.phone)) old.set(h.phone, h.name);
+    show("importBtn", old.size > 0);
+    $("importBtn").textContent = `⬇ أضف اللاعبين اللي حضّروا قبل (${old.size} لاعب)`;
+    $("importBtn").onclick = async () => {
+      $("importBtn").disabled = true;
+      try {
+        let blocked = new Set();
+        try { blocked = new Set((await getDocs(query(collection(db, "blocks"), where("kind", "==", "phone")))).docs.map(d => d.id)); } catch (e) {}
+        const arr = [...old];
+        for (let i = 0; i < arr.length; i += 400) {
+          const w = writeBatch(db);
+          for (const [phone, name] of arr.slice(i, i + 400)) w.set(doc(db, "players", phone), { name: name || "لاعب", phone, uid: "", banUntil: blocked.has(phone) ? FOREVER : 0, at: serverTimestamp() });
+          await w.commit();
+        }
+        say("adminMsg", `انضاف ${arr.length} لاعب ✓${blocked.size ? " (المحظورين القدامى انحظروا نهائي، تقدر تفك عنهم)" : ""}`, true);
+      } catch (e) { say("adminMsg", "ما انضافوا، جرّب مرة ثانية."); }
+      $("importBtn").disabled = false;
+    };
   }
 }
 </script>
